@@ -164,7 +164,7 @@ Trello のように、タスクを「カード」として作り、「リスト(
 
 | 領域 | 採用 | 理由 |
 |---|---|---|
-| バックエンド | Java 21 + Spring Boot 3.x(ビルドは Maven) | 指定。REST API を標準機能で作れる |
+| バックエンド | Java 21(LTS)+ Spring Boot 3.x(ビルドは Gradle) | 指定。REST API を標準機能で作れる |
 | DBアクセス | Spring Data JPA + Flyway | SQLをパラメータ化して安全に実行。テーブル定義をバージョン管理できる |
 | フロント | React 18 + TypeScript + Vite(SPA) | 指定。Next.js は使わない。Vite は軽量で起動が速い |
 | ドラッグ&ドロップ | @dnd-kit | React 向けの定番ライブラリ |
