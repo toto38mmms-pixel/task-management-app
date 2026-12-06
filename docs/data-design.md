@@ -25,6 +25,7 @@ DBは **SQLite**(ローカルファイル `tasks.db`)。画面とDBの間は Fla
 | list_id | 数値/文字列 | 所属するリスト |
 | title | 文字列(必須・100文字以内) | タイトル |
 | description | 文字列(任意) | 詳細メモ |
+| priority | 数値(任意) | 優先度(1=高, 2=中, 3=低, 未設定=なし) |
 | due_date | 日付(任意) | 期限 |
 | position | 数値 | リスト内の並び順 |
 | created_at / updated_at | 日時 | 作成・更新日時 |

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Task Board (モック)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="app-header">📋 My Task Board <span class="badge">モック</span>
+  <button id="reset" class="link-btn" title="サンプルデータに戻す">初期化</button>
+</header>
+
+<main id="board" class="board"></main>
+
+<!-- カード詳細モーダル -->
+<div id="modal" class="overlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="dialog-head"><h2 id="modal-title">カード詳細</h2><button class="icon-btn" data-close aria-label="閉じる">✕</button></div>
+    <form id="card-form" class="dialog-body">
+      <label>タイトル <span class="req">*</span>
+        <input id="f-title" maxlength="100">
+        <span class="error" id="f-error"></span>
+      </label>
+      <label>説明<textarea id="f-desc" rows="4"></textarea></label>
+      <label>優先度
+        <select id="f-pri"><option value="">なし</option><option value="1">高</option><option value="2">中</option><option value="3">低</option></select>
+      </label>
+      <label>期限<input id="f-due" type="date"></label>
+      <p class="muted">リスト: <span id="f-list"></span></p>
+    </form>
+    <div class="dialog-foot">
+      <button id="btn-delete" class="btn danger">削除</button>
+      <span class="spacer"></span>
+      <button class="btn" data-close>キャンセル</button>
+      <button id="btn-save" class="btn primary">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 削除確認ダイアログ -->
+<div id="confirm" class="overlay" hidden>
+  <div class="dialog small">
+    <div class="dialog-body"><strong id="confirm-msg"></strong><p class="muted">元に戻せません。</p></div>
+    <div class="dialog-foot"><span class="spacer"></span>
+      <button class="btn" id="confirm-cancel">キャンセル</button>
+      <button class="btn danger-fill" id="confirm-ok">削除する</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
