@@ -1,0 +1,21 @@
+server:
+  address: 127.0.0.1
+
+spring:
+  config:
+    # リポジトリ直下の .env を読み込む(backend/ から起動しても、直下から起動しても読めるように2か所)
+    import:
+      - optional:file:../.env[.properties]
+      - optional:file:./.env[.properties]
+  datasource:
+    url: jdbc:postgresql://localhost:5432/taskmanagement
+    username: taskmanagement
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
