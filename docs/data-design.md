@@ -11,12 +11,23 @@ DBは **PostgreSQL**。画面とDBの間は Spring Boot の REST API でやり�
 
 データの種類と項目
 
-**List(リスト)**
+テーブル定義は Flyway で管理する(`backend/src/main/resources/db/migration`)。
+
+**Board(ボード)** … `boards` テーブル。データは1件(複数ボードの操作は対象外)
 | 項目 | 型 | 説明 |
 |---|---|---|
 | id | bigint(自動採番) | 一意なID |
-| title | varchar(50) | リスト名 |
+| name | varchar(100)(必須) | ボード名 |
+| created_at / updated_at | timestamptz | 作成・更新日時 |
+
+**List(リスト)** … `lists` テーブル。Java のクラス名は `BoardList`
+| 項目 | 型 | 説明 |
+|---|---|---|
+| id | bigint(自動採番) | 一意なID |
+| board_id | bigint(外部キー・必須) | 所属するボード |
+| name | varchar(50)(必須) | リスト名 |
 | position | integer | 並び順 |
+| created_at / updated_at | timestamptz | 作成・更新日時 |
 
 **Card(カード)**
 | 項目 | 型 | 説明 |
@@ -27,8 +38,13 @@ DBは **PostgreSQL**。画面とDBの間は Spring Boot の REST API でやり�
 | description | varchar(1000)(任意) | 詳細メモ |
 | priority | smallint(任意) | 優先度(1=高, 2=中, 3=低, 未設定=NULL) |
 | due_date | date(任意) | 期限 |
+| due_complete | boolean(必須・初期値 false) | 期限の完了チェック |
 | position | integer | リスト内の並び順 |
 | created_at / updated_at | timestamptz | 作成・更新日時 |
+
+- position は 0 から始まる整数で、移動や並べ替えのたびに振り直す
+- リストを削除すると、中のカードも削除する(ON DELETE CASCADE)
+- 初回のみ、ボード1件と「未着手」「進行中」「完了」の3リストを登録する
 
 ---
 
@@ -38,11 +54,21 @@ DBは **PostgreSQL**。画面とDBの間は Spring Boot の REST API でやり�
 
 ```mermaid
 erDiagram
+    BOARD ||--o{ LIST : "含む"
     LIST ||--o{ CARD : "含む"
+    BOARD {
+        int id PK
+        string name
+        datetime created_at
+        datetime updated_at
+    }
     LIST {
         int id PK
-        string title
+        int board_id FK
+        string name
         int position
+        datetime created_at
+        datetime updated_at
     }
     CARD {
         int id PK
@@ -51,6 +77,7 @@ erDiagram
         string description
         int priority
         date due_date
+        boolean due_complete
         int position
         datetime created_at
         datetime updated_at
@@ -63,9 +90,12 @@ erDiagram
 
 | 操作 | メソッド | URL |
 |---|---|---|
-| リスト+カード一覧取得 | GET | /api/board |
+| ボード+リスト+カード一覧取得 | GET | /api/board |
+| カード1件取得 | GET | /api/cards/{id} |
 | カード追加 | POST | /api/cards |
-| カード更新(タイトル・メモ・期限・移動) | PUT | /api/cards/{id} |
+| カード更新(タイトル・メモ・優先度・期限・完了チェック) | PUT | /api/cards/{id} |
+| カード移動(リストと位置の変更) | PUT | /api/cards/{id}/move |
+| リスト内のカードの並べ替え | POST | /api/lists/{id}/sort |
 | カード削除 | DELETE | /api/cards/{id} |
 | リスト追加 / 更新 / 削除 | POST / PUT / DELETE | /api/lists, /api/lists/{id} |
 

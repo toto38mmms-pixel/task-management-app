@@ -14,7 +14,8 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: update
+      # テーブル定義は Flyway(db/migration)で管理し、Hibernate は Entity とのずれの確認だけを行う
+      ddl-auto: validate
     show-sql: true
     properties:
       hibernate:
