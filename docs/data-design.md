@@ -92,11 +92,22 @@ erDiagram
 |---|---|---|
 | ボード+リスト+カード一覧取得 | GET | /api/board |
 | カード1件取得 | GET | /api/cards/{id} |
+| カード検索 | GET | /api/cards/search?keyword=&priority=&listId= |
 | カード追加 | POST | /api/cards |
 | カード更新(タイトル・メモ・優先度・期限・完了チェック) | PUT | /api/cards/{id} |
 | カード移動(リストと位置の変更) | PUT | /api/cards/{id}/move |
 | リスト内のカードの並べ替え | POST | /api/lists/{id}/sort |
 | カード削除 | DELETE | /api/cards/{id} |
 | リスト追加 / 更新 / 削除 | POST / PUT / DELETE | /api/lists, /api/lists/{id} |
+
+**カード検索**の条件(すべて省略可能。複数指定は AND。省略時は全件)
+
+| パラメータ | 内容 |
+|---|---|
+| keyword | タイトルか説明の部分一致(大文字・小文字を区別しない。`%` `_` は普通の文字) |
+| priority | 1=高, 2=中, 3=低。それ以外は 400 |
+| listId | 所属するリストの ID。数字でなければ 400 |
+
+該当がなければ空の配列を返す。結果はリストの順、リスト内の順に並ぶ。
 
 ※ 文字数などの上限・エラー時の動作は[非機能要件](non-functional-requirements.md)と[ユースケース](use-cases.md)に従う。
