@@ -17,6 +17,7 @@
 | [non-functional-requirements.md](non-functional-requirements.md) | 性能・容量・信頼性・セキュリティなどの数値基準 | ドラフト |
 | [acceptance-criteria.md](acceptance-criteria.md) | 完成チェックリスト(機能・非機能) | ドラフト |
 | [development-plan.md](development-plan.md) | 開発の進め方(作業順) | ドラフト |
+| [tech-stack.md](tech-stack.md) | 使用している技術の実際のバージョン | 2026-12-13 時点 |
 
 **読む順番の目安**: この文書 → ユースケース → 画面 → データ・API → 非機能 → 受け入れ基準
 
@@ -161,6 +162,7 @@ Trello のように、タスクを「カード」として作り、「リスト(
 
 バックエンドは **Java + Spring Boot**、フロントエンドは **React**(Next.js は今回対象外)、DBは **PostgreSQL** を使う(指定)。
 それ以外のツールは、これらに合わせて選定する。
+実際に使っているバージョンは[技術スタック](tech-stack.md)を参照。
 
 | 領域 | 採用 | 理由 |
 |---|---|---|

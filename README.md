@@ -1,22 +1,80 @@
 # task-management-app
-Trello風タスク管理アプリ（スクール課題）
 
-## 開発の流れ
+Trello風タスク管理アプリ(スクール課題)。
+タスクを「カード」として作り、「リスト(列)」で進捗を管理する、1人用のローカル Web アプリです。
 
-issue を作る → `<種類>/<issue番号>-<内容>` のブランチを切る → PR を作る → マージする。
-main への直接 push はできません。詳しいルールは [CLAUDE.md](CLAUDE.md) を参照してください。
+## 実装状況(2026-12-13 時点)
+
+| 機能 | 状況 |
+|---|---|
+| ボード表示(未着手・進行中・完了の3リスト) | 実装済み |
+| カードの優先度・期限の表示 | 実装済み |
+| キーワード・優先度・リストでの検索 | 実装済み |
+| カードの追加・編集・削除 | 未実装([#4](https://github.com/toto38mmms-pixel/task-management-app/issues/4)) |
+| ドラッグ&ドロップでの移動 | 未実装([#5](https://github.com/toto38mmms-pixel/task-management-app/issues/5)) |
+| データ保持と保存失敗時の動作確認 | 未対応([#6](https://github.com/toto38mmms-pixel/task-management-app/issues/6)) |
+| 期限・メモ・優先度の設定、並べ替え | 未実装([#7](https://github.com/toto38mmms-pixel/task-management-app/issues/7)) |
+| リストの追加・名前変更・削除 | 未実装([#8](https://github.com/toto38mmms-pixel/task-management-app/issues/8)) |
+
+## 技術構成
+
+```
+ブラウザ  ⇄  React + Vite(127.0.0.1:5173)  ⇄  Spring Boot(127.0.0.1:8080)  ⇄  PostgreSQL(127.0.0.1:5432)
+```
+
+| 領域 | 技術 |
+|---|---|
+| フロントエンド | React 18、TypeScript、Vite |
+| バックエンド | Java 25、Spring Boot 4.2、Spring Data JPA、Flyway、Gradle |
+| データベース | PostgreSQL 18(Docker) |
+| テスト | JUnit + Testcontainers、Vitest + React Testing Library |
+
+詳しいバージョンは[技術スタック](docs/tech-stack.md)を参照してください。
+
+## ディレクトリ構成
+
+```
+.
+├── backend/          # API(Spring Boot)
+│   ├── src/main/     #   ソースコード、DB のマイグレーション(db/migration)
+│   ├── src/test/     #   テスト
+│   └── testdata/     #   動作確認用のデータ
+├── frontend/         # 画面(React)
+├── docs/             # 要件定義などの文書
+├── mock/             # 画面のモック(HTML/CSS/JS)
+├── compose.yaml      # 開発用の PostgreSQL
+└── .env.example      # 環境変数の見本
+```
+
+## セットアップ
+
+### 必要なもの
+
+| ソフト | 必要なバージョン | 動作確認済み |
+|---|---|---|
+| Java | 25 | 25.0.5 |
+| Node.js | 22.22.2 以上の22系、24.15.0 以上の24系、または 26 以上 | 26.15.0 |
+| Docker Desktop | 指定なし | Docker 29.10.1 |
+
+### 初回の準備
+
+`.env.example` を `.env` にコピーして、`DB_PASSWORD` を設定します(`.env` はコミットしません)。
+
+```bash
+cp .env.example .env
+cd frontend && npm ci
+```
 
 ## 起動方法
 
-必要なもの: Java 25、Node.js 20以上、Docker Desktop。`.env.example` を `.env` にコピーして `DB_PASSWORD` を設定しておきます。
-
 ```bash
-docker compose up -d                      # DB(リポジトリ直下)
-cd backend && ./gradlew bootRun           # ターミナル1: API
-cd frontend && npm install && npm run dev # ターミナル2: 画面
+docker compose up -d                  # DB(リポジトリ直下)
+cd backend && ./gradlew bootRun       # ターミナル1: API(8080)
+cd frontend && npm run dev            # ターミナル2: 画面(5173)
 ```
 
 ブラウザで http://127.0.0.1:5173 を開きます。
+画面からの `/api` は 8080 に中継するため、ポート番号は変えないでください。
 
 ## テストデータの投入
 
@@ -24,13 +82,49 @@ DB を起動し、アプリを1回起動してテーブルを作ったあと、�
 カードが1件もないときだけ10件を登録します。
 
 ```bash
-docker compose up -d
 docker compose exec -T db psql -U taskmanagement -d taskmanagement < backend/testdata/seed.sql
 ```
 
-検索の例:
+## テスト
+
+バックエンドのテストは、使い捨ての PostgreSQL を使うため、Docker Desktop の起動が必要です。開発用の DB には触れません。
+
+```bash
+cd backend && ./gradlew test   # バックエンド
+cd frontend && npm test        # フロントエンド
+cd frontend && npm run build   # 型の確認と本番用ビルド
+cd frontend && npm run lint    # 静的チェック
+```
+
+## API
+
+現在は読み取りと検索だけです。
+
+| メソッドとパス | 内容 |
+|---|---|
+| `GET /api/board` | ボード全体(リストとカード) |
+| `GET /api/cards/{id}` | カード1件 |
+| `GET /api/cards/search` | カードの検索。`keyword`(タイトル・説明)、`priority`(1=高、2=中、3=低)、`listId` を指定 |
 
 ```bash
 curl -G http://127.0.0.1:8080/api/cards/search --data-urlencode "keyword=設計"
 curl "http://127.0.0.1:8080/api/cards/search?priority=1"
 ```
+
+## ドキュメント
+
+| 文書 | 内容 |
+|---|---|
+| [要件定義書](docs/requirements.md) | 目的、機能一覧、スコープ、技術選定 |
+| [ユースケース](docs/use-cases.md) | 操作の手順と例外 |
+| [画面設計](docs/screens.md) | 画面一覧、画面遷移、ラフ図 |
+| [データ・API設計](docs/data-design.md) | データ項目、ER図、API一覧(予定を含む) |
+| [非機能要件](docs/non-functional-requirements.md) | 性能・容量・セキュリティなどの基準 |
+| [受け入れ基準](docs/acceptance-criteria.md) | 完成チェックリスト |
+| [開発の進め方](docs/development-plan.md) | 作業の順番 |
+| [技術スタック](docs/tech-stack.md) | 使用バージョン |
+
+## 開発の流れ
+
+issue を作る → `<種類>/<issue番号>-<内容>` のブランチを切る → PR を作る → マージする。
+main への直接 push はできません。詳しいルールは [CLAUDE.md](CLAUDE.md) を参照してください。
