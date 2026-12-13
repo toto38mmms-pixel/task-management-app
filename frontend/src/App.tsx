@@ -1,11 +1,17 @@
-import { useEffect, useState } from 'react'
-import { fetchBoard } from './api'
+import { useEffect, useRef, useState } from 'react'
+import { fetchBoard, searchCards, type SearchCondition } from './api'
 import BoardView from './components/Board'
-import type { Board } from './types'
+import SearchForm from './components/SearchForm'
+import { boardWithCards } from './search'
+import type { Board, Card } from './types'
 
 export default function App() {
   const [board, setBoard] = useState<Board | null>(null)
   const [failed, setFailed] = useState(false)
+  // null は「検索していない(全件表示)」
+  const [results, setResults] = useState<Card[] | null>(null)
+  const [searchFailed, setSearchFailed] = useState(false)
+  const searchController = useRef<AbortController | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -18,6 +24,34 @@ export default function App() {
     return () => controller.abort()
   }, [])
 
+  // 前の検索を中止する(古い応答が後から届いて上書きしないように)
+  const cancelSearch = () => {
+    searchController.current?.abort()
+    setSearchFailed(false)
+  }
+
+  const clear = () => {
+    cancelSearch()
+    setResults(null)
+  }
+
+  const search = (condition: SearchCondition) => {
+    if (Object.values(condition).every((value) => value.trim() === '')) {
+      clear()
+      return
+    }
+    cancelSearch()
+    const controller = new AbortController()
+    searchController.current = controller
+    searchCards(condition, controller.signal)
+      .then((cards) => {
+        if (!controller.signal.aborted) setResults(cards)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSearchFailed(true)
+      })
+  }
+
   return (
     <>
       <header className="app-header">📋 My Task Board</header>
@@ -28,7 +62,21 @@ export default function App() {
       ) : board === null ? (
         <p className="message">読み込み中...</p>
       ) : (
-        <BoardView board={board} />
+        <>
+          <SearchForm lists={board.lists} onSearch={search} onClear={clear} />
+          {searchFailed ? (
+            <p className="message error" role="alert">
+              検索に失敗しました。表示は前の状態のままです。
+            </p>
+          ) : (
+            results !== null && (
+              <p className="message" role="status">
+                {results.length === 0 ? '一致するカードはありません' : `検索結果: ${results.length}件`}
+              </p>
+            )
+          )}
+          <BoardView board={results === null ? board : boardWithCards(board, results)} />
+        </>
       )}
     </>
   )
