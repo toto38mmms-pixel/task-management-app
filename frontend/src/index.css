@@ -1,0 +1,18 @@
+/* mock/style.css のヘッダー・ボード・リスト・カードを流用 */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif; background: #e8eef5; color: #222; }
+#root { height: 100vh; display: flex; flex-direction: column; }
+
+.app-header { background: #1f3a5f; color: #fff; padding: 12px 20px; font-weight: bold; font-size: 18px; }
+
+.board { flex: 1; min-height: 0; display: flex; align-items: flex-start; gap: 12px; padding: 16px; overflow-x: auto; }
+
+.list { width: 272px; flex-shrink: 0; background: #f4f5f7; border-radius: 8px; padding: 8px; max-height: 100%; display: flex; flex-direction: column; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.list-title { margin: 0; padding: 4px 4px 8px; font-size: 14px; overflow-wrap: anywhere; }
+.count { color: #666; font-weight: normal; margin-left: 4px; }
+
+.cards { list-style: none; margin: 0; overflow-y: auto; min-height: 8px; display: flex; flex-direction: column; gap: 8px; padding: 2px; }
+.card { background: #fff; border-radius: 6px; padding: 8px 10px; box-shadow: 0 1px 2px rgba(0,0,0,.2); font-size: 14px; overflow-wrap: anywhere; }
+
+.message { padding: 0 20px; }
+.message.error { color: #c0392b; }
