@@ -1,5 +1,7 @@
 server:
   address: 127.0.0.1
+  # 画面の /api の中継先なので変えない(起動は .claude/skills/start-servers を参照)
+  port: 8080
 
 spring:
   config:
