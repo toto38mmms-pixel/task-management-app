@@ -1,11 +1,16 @@
 import type { Board } from '../types'
 import List from './List'
 
-export default function BoardView({ board }: { board: Board }) {
+type Props = {
+  board: Board
+  onAddCard: (listId: number, title: string) => Promise<void>
+}
+
+export default function BoardView({ board, onAddCard }: Props) {
   return (
     <main className="board">
       {board.lists.map((list) => (
-        <List key={list.id} list={list} />
+        <List key={list.id} list={list} onAddCard={onAddCard} />
       ))}
     </main>
   )

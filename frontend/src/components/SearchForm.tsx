@@ -1,5 +1,6 @@
-import { useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import type { SearchCondition } from '../api'
+import { ignoreImeEnter } from '../ime'
 import type { BoardList } from '../types'
 
 const EMPTY: SearchCondition = { keyword: '', priority: '', listId: '' }
@@ -19,11 +20,6 @@ export default function SearchForm({ lists, onSearch, onClear }: Props) {
   const submit = (event: FormEvent) => {
     event.preventDefault()
     onSearch(condition)
-  }
-
-  // 日本語の変換を確定する Enter では検索しない
-  const ignoreImeEnter = (event: KeyboardEvent) => {
-    if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault()
   }
 
   const clear = () => {

@@ -28,3 +28,24 @@ export function searchCards(condition: SearchCondition, signal?: AbortSignal): P
   }
   return getJson<Card[]>(`/api/cards/search?${params}`, signal)
 }
+
+/** カードを追加し、DB に保存されたカードを返す。失敗したら、画面に表示できる文のエラーを投げる */
+export async function createCard(listId: number, title: string): Promise<Card> {
+  const failure = '保存に失敗しました。再読み込みして確認してください。'
+  let response: Response
+  try {
+    response = await fetch('/api/cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ listId, title }),
+    })
+  } catch {
+    throw new Error(failure)
+  }
+  if (!response.ok) {
+    // 入力や上限のエラー(4xx)は、サーバーが理由を detail で返す
+    const problem = response.status < 500 ? await response.json().catch(() => null) : null
+    throw new Error(problem?.detail ?? failure)
+  }
+  return (await response.json()) as Card
+}
