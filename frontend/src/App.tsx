@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { fetchBoard, searchCards, type SearchCondition } from './api'
+import { createCard, fetchBoard, searchCards, type SearchCondition } from './api'
 import BoardView from './components/Board'
 import SearchForm from './components/SearchForm'
-import { boardWithCards } from './search'
+import { boardWithAddedCard, boardWithCards } from './search'
 import type { Board, Card } from './types'
 
 export default function App() {
@@ -11,6 +11,8 @@ export default function App() {
   // null は「検索していない(全件表示)」
   const [results, setResults] = useState<Card[] | null>(null)
   const [searchFailed, setSearchFailed] = useState(false)
+  // 検索中の表示で追加したカード。条件に一致しなくても、追加したことが分かるように表示する
+  const [added, setAdded] = useState<Card[]>([])
   const searchController = useRef<AbortController | null>(null)
 
   useEffect(() => {
@@ -30,9 +32,21 @@ export default function App() {
     setSearchFailed(false)
   }
 
+  const showResults = (cards: Card[] | null) => {
+    setResults(cards)
+    setAdded([])
+  }
+
   const clear = () => {
     cancelSearch()
-    setResults(null)
+    showResults(null)
+  }
+
+  // 保存に成功してから画面に足す(失敗したときに画面と DB がずれないように)
+  const addCard = async (listId: number, title: string) => {
+    const card = await createCard(listId, title)
+    setBoard((current) => current && boardWithAddedCard(current, card))
+    setAdded((current) => [...current, card])
   }
 
   const search = (condition: SearchCondition) => {
@@ -45,11 +59,17 @@ export default function App() {
     searchController.current = controller
     searchCards(condition, controller.signal)
       .then((cards) => {
-        if (!controller.signal.aborted) setResults(cards)
+        if (!controller.signal.aborted) showResults(cards)
       })
       .catch(() => {
         if (!controller.signal.aborted) setSearchFailed(true)
       })
+  }
+
+  const shownBoard = (all: Board) => {
+    if (results === null) return all
+    const notInResults = added.filter((card) => results.every((result) => result.id !== card.id))
+    return boardWithCards(all, [...results, ...notInResults])
   }
 
   return (
@@ -75,7 +95,7 @@ export default function App() {
               </p>
             )
           )}
-          <BoardView board={results === null ? board : boardWithCards(board, results)} />
+          <BoardView board={shownBoard(board)} onAddCard={addCard} />
         </>
       )}
     </>

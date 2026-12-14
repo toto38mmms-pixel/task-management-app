@@ -4,6 +4,10 @@ server:
   port: 8080
 
 spring:
+  mvc:
+    # エラーの理由を応答の detail に入れる(画面に表示するため)
+    problemdetails:
+      enabled: true
   config:
     # リポジトリ直下の .env を読み込む(backend/ から起動しても、直下から起動しても読めるように2か所)
     import:

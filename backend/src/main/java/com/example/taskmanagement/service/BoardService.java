@@ -2,8 +2,10 @@ package com.example.taskmanagement.service;
 
 import com.example.taskmanagement.dto.BoardResponse;
 import com.example.taskmanagement.dto.BoardResponse.ListResponse;
+import com.example.taskmanagement.dto.CardCreateRequest;
 import com.example.taskmanagement.dto.CardResponse;
 import com.example.taskmanagement.entity.Board;
+import com.example.taskmanagement.entity.BoardList;
 import com.example.taskmanagement.entity.Card;
 import com.example.taskmanagement.repository.BoardListRepository;
 import com.example.taskmanagement.repository.BoardRepository;
@@ -21,10 +23,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** ボード・カードの読み取り */
+/** ボード・カードの読み取りと追加 */
 @Service
 @Transactional(readOnly = true)
 public class BoardService {
+
+    /** 上限(NF-05、NF-06) */
+    private static final int MAX_TITLE_LENGTH = 100;
+    private static final int MAX_CARDS_PER_LIST = 100;
+    private static final int MAX_CARDS_PER_BOARD = 500;
 
     private final BoardRepository boards;
     private final BoardListRepository lists;
@@ -64,6 +71,38 @@ public class BoardService {
         Card card = cards.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "カードが見つかりません"));
         return CardResponse.from(card);
+    }
+
+    /** 指定されたリストの末尾にカードを追加する */
+    @Transactional
+    public CardResponse createCard(CardCreateRequest request) {
+        String title = request.title() == null ? "" : request.title().strip();
+        if (title.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "タイトルを入力してください");
+        }
+        // 絵文字なども1文字と数える(DB の varchar(100) と同じ数え方)
+        if (title.codePointCount(0, title.length()) > MAX_TITLE_LENGTH) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "100文字以内で入力してください");
+        }
+        if (request.listId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "listId を指定してください");
+        }
+        BoardList list = lists.findById(request.listId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "リストが見つかりません"));
+        if (cards.countByListId(list.getId()) >= MAX_CARDS_PER_LIST) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "1つのリストに追加できるカードは100枚までです");
+        }
+        if (cards.countByListBoardId(list.getBoard().getId()) >= MAX_CARDS_PER_BOARD) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "カードは全体で500枚までです");
+        }
+
+        Card card = new Card();
+        card.setList(list);
+        card.setTitle(title);
+        card.setPosition(cards.findFirstByListIdOrderByPositionDesc(list.getId())
+                .map(last -> last.getPosition() + 1)
+                .orElse(0));
+        return CardResponse.from(cards.save(card));
     }
 
     /**

@@ -10,3 +10,13 @@ export function boardWithCards(board: Board, cards: Card[]): Board {
     })),
   }
 }
+
+/** カードを、所属するリストの末尾に足したボードを返す */
+export function boardWithAddedCard(board: Board, added: Card): Board {
+  return {
+    ...board,
+    lists: board.lists.map((list) =>
+      list.id === added.listId ? { ...list, cards: [...list.cards, added] } : list,
+    ),
+  }
+}

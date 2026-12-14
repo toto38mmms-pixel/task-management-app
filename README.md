@@ -3,14 +3,15 @@
 Trello風タスク管理アプリ(スクール課題)。
 タスクを「カード」として作り、「リスト(列)」で進捗を管理する、1人用のローカル Web アプリです。
 
-## 実装状況(2026-12-13 時点)
+## 実装状況(2026-12-14 時点)
 
 | 機能 | 状況 |
 |---|---|
 | ボード表示(未着手・進行中・完了の3リスト) | 実装済み |
 | カードの優先度・期限の表示 | 実装済み |
 | キーワード・優先度・リストでの検索 | 実装済み |
-| カードの追加・編集・削除 | 未実装([#4](https://github.com/toto38mmms-pixel/task-management-app/issues/4)) |
+| カードの追加(各リストの「+ カード追加」) | 実装済み |
+| カードの編集・削除 | 未実装([#4](https://github.com/toto38mmms-pixel/task-management-app/issues/4)) |
 | ドラッグ&ドロップでの移動 | 未実装([#5](https://github.com/toto38mmms-pixel/task-management-app/issues/5)) |
 | データ保持と保存失敗時の動作確認 | 未対応([#6](https://github.com/toto38mmms-pixel/task-management-app/issues/6)) |
 | 期限・メモ・優先度の設定、並べ替え | 未実装([#7](https://github.com/toto38mmms-pixel/task-management-app/issues/7)) |
@@ -85,6 +86,17 @@ DB を起動し、アプリを1回起動してテーブルを作ったあと、�
 docker compose exec -T db psql -U taskmanagement -d taskmanagement < backend/testdata/seed.sql
 ```
 
+## 追加したカードが DB にあるかの確認
+
+画面でカードを追加したあと、DB を起動した状態で、リポジトリ直下で実行します。新しい順に5件を表示します。
+
+```bash
+docker compose exec -T db psql -U taskmanagement -d taskmanagement -c \
+  "SELECT c.id, l.name AS list, c.title, c.position, c.created_at FROM cards c JOIN lists l ON l.id = c.list_id ORDER BY c.id DESC LIMIT 5"
+```
+
+`created_at` は UTC(日本時間より9時間前)で表示されます。
+
 ## テスト
 
 バックエンドのテストは、使い捨ての PostgreSQL を使うため、Docker Desktop の起動が必要です。開発用の DB には触れません。
@@ -98,13 +110,14 @@ cd frontend && npm run lint    # 静的チェック
 
 ## API
 
-現在は読み取りと検索だけです。
+現在は読み取り・検索・カードの追加ができます。
 
 | メソッドとパス | 内容 |
 |---|---|
 | `GET /api/board` | ボード全体(リストとカード) |
 | `GET /api/cards/{id}` | カード1件 |
 | `GET /api/cards/search` | カードの検索。`keyword`(タイトル・説明)、`priority`(1=高、2=中、3=低)、`listId` を指定 |
+| `POST /api/cards` | カードの追加。本文(JSON)に `listId` と `title` を指定 |
 
 ```bash
 curl -G http://127.0.0.1:8080/api/cards/search --data-urlencode "keyword=設計"
