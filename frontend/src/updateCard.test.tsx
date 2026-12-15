@@ -1,0 +1,205 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import App from './App'
+import { boardWithMovedCard } from './board'
+import type { Board, Card } from './types'
+
+const card = (id: number, listId: number, title: string, position: number): Card => ({
+  id, listId, title, description: null, priority: null, dueDate: null, dueComplete: false, position,
+})
+
+const board: Board = {
+  id: 1,
+  name: 'ボード',
+  lists: [
+    { id: 1, name: '未着手', position: 0, cards: [card(1, 1, '設計', 0), card(2, 1, '買い物', 1)] },
+    { id: 2, name: '進行中', position: 1, cards: [card(3, 2, 'レビュー', 0)] },
+  ],
+}
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+
+/** 更新の API を、サーバーと同じように反映して返す。fail を指定した URL は失敗させる */
+async function renderApp(fail?: { url: string; response: () => Response }) {
+  let saved = board
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/board') return json(saved)
+    if (url === fail?.url) return fail.response()
+    const { listId, position, ...fields } = JSON.parse(init!.body as string)
+    const id = Number(url.split('/')[3])
+    if (listId !== undefined) saved = boardWithMovedCard(saved, id, listId, position)
+    saved = {
+      ...saved,
+      lists: saved.lists.map((list) => ({
+        ...list,
+        cards: list.cards.map((c) => (c.id === id ? { ...c, ...fields } : c)),
+      })),
+    }
+    return json(saved)
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  render(<App />)
+  await screen.findByRole('search')
+  /** 保存の呼び出しを [URL, 本文] の形で返す */
+  return () =>
+    fetchMock.mock.calls
+      .filter(([, init]) => init?.method === 'PUT')
+      .map(([url, init]) => [url, JSON.parse(init!.body as string)])
+}
+
+const titles = (name: string) =>
+  within(screen.getByRole('region', { name }))
+    .queryAllByRole('listitem')
+    .map((item) => item.firstChild?.firstChild?.textContent)
+const openCard = (title: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${title}`) }))
+const dialog = () => screen.queryByRole('dialog')
+const field = (label: string) => within(dialog()!).getByLabelText(label)
+const choose = (label: string, value: string) => fireEvent.change(field(label), { target: { value } })
+const submit = () => fireEvent.click(screen.getByRole('button', { name: '保存' }))
+const closed = () => waitFor(() => expect(dialog()).not.toBeInTheDocument())
+
+describe('カードの更新', () => {
+  it('カードをクリックすると、今の内容が入った更新モーダルが開く', async () => {
+    await renderApp()
+
+    openCard('買い物')
+
+    expect(dialog()).toHaveAccessibleName('カードを更新')
+    expect(within(dialog()!).getByText('買い物')).toBeInTheDocument()
+    expect(field('ステータス')).toHaveValue('1')
+    expect(field('順番')).toHaveValue('1')
+    expect(field('優先度')).toHaveValue('')
+    expect(field('期限')).toHaveValue('')
+  })
+
+  it('優先度と期限を保存して、ボードに表示する', async () => {
+    const puts = await renderApp()
+
+    openCard('設計')
+    choose('優先度', '1')
+    choose('期限', '2026-12-20')
+    submit()
+
+    await closed()
+    // 移動していないときは、listId と position を送らない
+    expect(puts()).toEqual([['/api/cards/1', { priority: 1, dueDate: '2026-12-20' }]])
+    expect(screen.getByText('優先度 高')).toBeInTheDocument()
+    expect(screen.getByText('📅 12/20')).toBeInTheDocument()
+  })
+
+  it('期限を消せる', async () => {
+    const puts = await renderApp()
+    openCard('設計')
+    choose('期限', '2026-12-20')
+    submit()
+    await closed()
+
+    openCard('設計')
+    fireEvent.click(screen.getByRole('button', { name: '期限を消す' }))
+    submit()
+
+    await closed()
+    expect(puts()[1]).toEqual(['/api/cards/1', { priority: null, dueDate: null }])
+    expect(screen.queryByText('📅 12/20')).not.toBeInTheDocument()
+  })
+
+  it('ステータス・順番・優先度・期限を、1回の呼び出しでまとめて保存する', async () => {
+    const puts = await renderApp()
+
+    openCard('設計')
+    choose('ステータス', '2')
+    // 移動先は末尾が選ばれる
+    expect(field('順番')).toHaveValue('1')
+    choose('順番', '0')
+    choose('優先度', '2')
+    choose('期限', '2026-12-20')
+    submit()
+
+    await closed()
+    expect(puts()).toEqual([['/api/cards/1', { priority: 2, dueDate: '2026-12-20', listId: 2, position: 0 }]])
+    expect(titles('未着手')).toEqual(['買い物'])
+    expect(titles('進行中')).toEqual(['設計', 'レビュー'])
+    expect(screen.getByText('優先度 中')).toBeInTheDocument()
+  })
+
+  it('同じステータス内で順番を変えられる', async () => {
+    const puts = await renderApp()
+
+    openCard('買い物')
+    choose('順番', '0')
+    submit()
+
+    await closed()
+    expect(puts()).toEqual([['/api/cards/2', { priority: null, dueDate: null, listId: 1, position: 0 }]])
+    expect(titles('未着手')).toEqual(['買い物', '設計'])
+  })
+
+  it('何も変えなければ保存の API を呼ばずに閉じる', async () => {
+    const puts = await renderApp()
+
+    openCard('設計')
+    submit()
+
+    await closed()
+    expect(puts()).toEqual([])
+  })
+
+  it('キャンセルすると、ボードは変わらない', async () => {
+    const puts = await renderApp()
+
+    openCard('設計')
+    choose('優先度', '1')
+    fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
+
+    expect(dialog()).not.toBeInTheDocument()
+    expect(puts()).toEqual([])
+    expect(screen.queryByText('優先度 高')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['上限で断られた', 409, { detail: '1つのリストに追加できるカードは100枚までです' }, '100枚までです'],
+    ['サーバーでエラーになった', 500, {}, '保存に失敗しました'],
+  ])('%sら、ボードは保存前のままでエラーを表示し、入力は残す', async (_, status, body, message) => {
+    await renderApp({ url: '/api/cards/1', response: () => json(body, status) })
+
+    openCard('設計')
+    choose('ステータス', '2')
+    choose('優先度', '1')
+    choose('期限', '2026-12-20')
+    submit()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(titles('未着手')).toEqual(['設計', '買い物'])
+    expect(titles('進行中')).toEqual(['レビュー'])
+    expect(screen.queryByText('優先度 高', { selector: '.pri' })).not.toBeInTheDocument()
+    expect(screen.queryByText('📅 12/20')).not.toBeInTheDocument()
+    expect(field('優先度')).toHaveValue('1')
+  })
+
+  it('検索中の更新も、表示に反映する', async () => {
+    const puts = await renderApp({ url: '/api/cards/search?keyword=x', response: () => json([board.lists[0].cards[0]]) })
+    fireEvent.change(screen.getByLabelText('キーワード'), { target: { value: 'x' } })
+    fireEvent.click(screen.getByRole('button', { name: '検索' }))
+    await screen.findByText('検索結果: 1件')
+
+    openCard('設計')
+    choose('ステータス', '2')
+    submit()
+
+    await closed()
+    expect(puts()).toHaveLength(1)
+    expect(titles('進行中')).toEqual(['設計'])
+  })
+})
+
+describe('boardWithMovedCard', () => {
+  const ids = (result: Board) => result.lists.map((list) => list.cards.map((c) => [c.id, c.listId, c.position]))
+
+  it('移動元と移動先の順番を振り直す', () => {
+    expect(ids(boardWithMovedCard(board, 1, 2, 0))).toEqual([
+      [[2, 1, 0]],
+      [[1, 2, 0], [3, 2, 1]],
+    ])
+    expect(ids(boardWithMovedCard(board, 2, 1, 0))[0]).toEqual([[2, 1, 0], [1, 1, 1]])
+  })
+})

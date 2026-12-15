@@ -1,5 +1,6 @@
-import { useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { ignoreImeEnter } from '../ime'
+import Modal from './Modal'
 
 const MAX_TITLE_LENGTH = 100
 
@@ -11,8 +12,13 @@ const validate = (title: string) => {
   return null
 }
 
-/** 「+ カード追加」ボタンと、押すと開く入力フォーム */
-export default function AddCard({ onAdd }: { onAdd: (title: string) => Promise<void> }) {
+type Props = {
+  listName: string
+  onAdd: (title: string) => Promise<void>
+}
+
+/** 「+ カード追加」ボタンと、押すと開く登録モーダル */
+export default function AddCard({ listName, onAdd }: Props) {
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -36,8 +42,7 @@ export default function AddCard({ onAdd }: { onAdd: (title: string) => Promise<v
     setSaving(true)
     try {
       await onAdd(trimmed)
-      // 続けて追加できるように、フォームは開いたまま入力欄だけ空にする
-      setTitle('')
+      close()
     } catch (e) {
       // 入力した内容は残し、もう一度試せるようにする
       setError((e as Error).message)
@@ -46,40 +51,39 @@ export default function AddCard({ onAdd }: { onAdd: (title: string) => Promise<v
     }
   }
 
-  const keyDown = (event: KeyboardEvent) => {
-    ignoreImeEnter(event)
-    if (event.key === 'Escape' && !event.nativeEvent.isComposing && !saving) close()
-  }
-
-  if (!open) {
-    return (
+  return (
+    <>
       <button type="button" className="add-card-btn" onClick={() => setOpen(true)}>
         + カード追加
       </button>
-    )
-  }
-
-  return (
-    <form className="add-form" onSubmit={submit}>
-      <input
-        type="text"
-        aria-label="カードのタイトル"
-        placeholder="タイトルを入力..."
-        autoFocus
-        readOnly={saving}
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        onKeyDown={keyDown}
-      />
-      {error !== null && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
+      {open && (
+        <Modal title={`カードを追加(${listName})`} busy={saving} onClose={close}>
+          <form onSubmit={submit}>
+            <label className="field">
+              タイトル
+              <input
+                type="text"
+                aria-label="カードのタイトル"
+                placeholder="タイトルを入力..."
+                autoFocus
+                readOnly={saving}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                onKeyDown={ignoreImeEnter}
+              />
+            </label>
+            {error !== null && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+            <div className="modal-actions">
+              <button type="button" className="btn" disabled={saving} onClick={close}>キャンセル</button>
+              <button type="submit" className="btn primary" disabled={saving}>追加</button>
+            </div>
+          </form>
+        </Modal>
       )}
-      <div className="row">
-        <button type="submit" className="btn primary" disabled={saving}>追加</button>
-        <button type="button" className="icon-btn" aria-label="キャンセル" disabled={saving} onClick={close}>✕</button>
-      </div>
-    </form>
+    </>
   )
 }

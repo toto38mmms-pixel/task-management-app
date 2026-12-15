@@ -1,3 +1,6 @@
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import type { KeyboardEvent } from 'react'
 import type { Card } from '../types'
 
 const PRIORITY: Record<number, string> = { 1: '高', 2: '中', 3: '低' }
@@ -8,9 +11,10 @@ const formatDate = (date: string) => {
   return `${Number(month)}/${Number(day)}`
 }
 
-export default function CardView({ card }: { card: Card }) {
+/** カードの中身(一覧と、ドラッグ中の浮いているカードで使う) */
+export function CardBody({ card }: { card: Card }) {
   return (
-    <li className="card">
+    <>
       <div>{card.title}</div>
       {(card.priority !== null || card.dueDate !== null) && (
         <div className="meta">
@@ -20,6 +24,51 @@ export default function CardView({ card }: { card: Card }) {
           {card.dueDate !== null && <span className="due">📅 {formatDate(card.dueDate)}</span>}
         </div>
       )}
+    </>
+  )
+}
+
+type Props = {
+  card: Card
+  dragDisabled: boolean
+  onOpen: (cardId: number) => void
+}
+
+/** ドラッグで動かせて、クリック(または Enter)で更新モーダルを開くカード */
+export default function CardView({ card, dragDisabled, onOpen }: Props) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    id: `card-${card.id}`,
+    data: { type: 'card', cardId: card.id, listId: card.listId },
+    disabled: dragDisabled,
+  })
+
+  const keyDown = (event: KeyboardEvent) => {
+    listeners?.onKeyDown?.(event)
+    if (event.key === 'Enter' && !isDragging) {
+      // 開いたモーダルに Enter が伝わらないようにする
+      event.preventDefault()
+      onOpen(card.id)
+    }
+  }
+
+  return (
+    <li
+      ref={setNodeRef}
+      className={isDragging ? 'card-slot placeholder' : 'card-slot'}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+    >
+      <div
+        ref={setActivatorNodeRef}
+        className="card"
+        {...attributes}
+        // ドラッグできないときも、クリックして更新はできる
+        aria-disabled={undefined}
+        {...listeners}
+        onClick={() => onOpen(card.id)}
+        onKeyDown={keyDown}
+      >
+        <CardBody card={card} />
+      </div>
     </li>
   )
 }

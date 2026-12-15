@@ -3,18 +3,19 @@
 Trello風タスク管理アプリ(スクール課題)。
 タスクを「カード」として作り、「リスト(列)」で進捗を管理する、1人用のローカル Web アプリです。
 
-## 実装状況(2026-12-14 時点)
+## 実装状況(2026-12-15 時点)
 
 | 機能 | 状況 |
 |---|---|
 | ボード表示(未着手・進行中・完了の3リスト) | 実装済み |
 | カードの優先度・期限の表示 | 実装済み |
 | キーワード・優先度・リストでの検索 | 実装済み |
-| カードの追加(各リストの「+ カード追加」) | 実装済み |
-| カードの編集・削除 | 未実装([#4](https://github.com/toto38mmms-pixel/task-management-app/issues/4)) |
-| ドラッグ&ドロップでの移動 | 未実装([#5](https://github.com/toto38mmms-pixel/task-management-app/issues/5)) |
+| カードの追加(各リストの「+ カード追加」で登録モーダル) | 実装済み |
+| カードの更新(クリックで更新モーダル。ステータス・順番・優先度・期限) | 実装済み |
+| ドラッグ&ドロップでの並び替え・移動 | 実装済み |
+| カードのタイトル編集・削除 | 未実装([#4](https://github.com/toto38mmms-pixel/task-management-app/issues/4)) |
 | データ保持と保存失敗時の動作確認 | 未対応([#6](https://github.com/toto38mmms-pixel/task-management-app/issues/6)) |
-| 期限・メモ・優先度の設定、並べ替え | 未実装([#7](https://github.com/toto38mmms-pixel/task-management-app/issues/7)) |
+| メモ、期限の完了チェックと期限切れ表示、優先度順・期限順の並べ替え | 未実装([#7](https://github.com/toto38mmms-pixel/task-management-app/issues/7)) |
 | リストの追加・名前変更・削除 | 未実装([#8](https://github.com/toto38mmms-pixel/task-management-app/issues/8)) |
 
 ## 技術構成
@@ -110,7 +111,7 @@ cd frontend && npm run lint    # 静的チェック
 
 ## API
 
-現在は読み取り・検索・カードの追加ができます。
+現在は読み取り・検索・カードの追加・更新・移動ができます。
 
 | メソッドとパス | 内容 |
 |---|---|
@@ -118,6 +119,8 @@ cd frontend && npm run lint    # 静的チェック
 | `GET /api/cards/{id}` | カード1件 |
 | `GET /api/cards/search` | カードの検索。`keyword`(タイトル・説明)、`priority`(1=高、2=中、3=低)、`listId` を指定 |
 | `POST /api/cards` | カードの追加。本文(JSON)に `listId` と `title` を指定 |
+| `PUT /api/cards/{id}` | 優先度と期限の更新。`listId` と `position` を指定すると移動もまとめて保存 |
+| `PUT /api/cards/{id}/move` | カードの移動。本文(JSON)に `listId` と `position` を指定 |
 
 ```bash
 curl -G http://127.0.0.1:8080/api/cards/search --data-urlencode "keyword=設計"

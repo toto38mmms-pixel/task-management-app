@@ -35,7 +35,11 @@ async function renderApp(search: (url: string) => Promise<Response>) {
 const titles = (listName: string) =>
   within(screen.getByRole('region', { name: listName }))
     .queryAllByRole('listitem')
-    .map((item) => item.firstChild?.textContent)
+    .map((item) => item.firstChild?.firstChild?.textContent)
+
+// ドラッグ&ドロップの読み上げ用にも status があるので、文で探す
+const STATUS = /^(検索結果:|一致するカードはありません)/
+const findStatus = () => screen.findByText(STATUS)
 
 const type = (keyword: string) =>
   fireEvent.change(screen.getByLabelText('キーワード'), { target: { value: keyword } })
@@ -49,7 +53,7 @@ describe('カード検索', () => {
     fireEvent.change(screen.getByLabelText('優先度'), { target: { value: '1' } })
     click('検索')
 
-    expect(await screen.findByRole('status')).toHaveTextContent('検索結果: 2件')
+    expect(await findStatus()).toHaveTextContent('検索結果: 2件')
     expect(titles('未着手')).toEqual(['設計'])
     expect(titles('進行中')).toEqual(['設計レビュー'])
     expect(fetchMock.mock.calls[1][0]).toBe('/api/cards/search?keyword=%E8%A8%AD%E8%A8%88&priority=1')
@@ -61,7 +65,7 @@ describe('カード検索', () => {
     fireEvent.change(screen.getByLabelText('リスト'), { target: { value: '2' } })
     click('検索')
 
-    await screen.findByRole('status')
+    await findStatus()
     expect(fetchMock.mock.calls[1][0]).toBe('/api/cards/search?listId=2')
     expect(titles('未着手')).toEqual([])
     expect(titles('進行中')).toEqual(['設計レビュー'])
@@ -79,11 +83,11 @@ describe('カード検索', () => {
 
     type('なし')
     click('検索')
-    expect(await screen.findByRole('status')).toHaveTextContent('一致するカードはありません')
+    expect(await findStatus()).toHaveTextContent('一致するカードはありません')
     expect(titles('未着手')).toEqual([])
 
     click('クリア')
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByText(STATUS)).not.toBeInTheDocument()
     expect(screen.getByLabelText('キーワード')).toHaveValue('')
     expect(titles('未着手')).toEqual(['設計', '買い物'])
   })
@@ -107,7 +111,7 @@ describe('カード検索', () => {
     type('レビュー')
     click('検索')
     resolvers[1](json([review]))
-    await screen.findByRole('status')
+    await findStatus()
     // 古い応答の処理が終わるまで待ってから確認する
     await act(async () => {
       resolvers[0](json([other]))

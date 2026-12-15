@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { createCard, fetchBoard, searchCards, type SearchCondition } from './api'
+import { createCard, fetchBoard, moveCard, searchCards, updateCard, type SearchCondition } from './api'
+import { boardWithAddedCard, boardWithMovedCard, boardWithOnly, locateCard } from './board'
 import BoardView from './components/Board'
+import EditCard, { type CardChanges } from './components/EditCard'
 import SearchForm from './components/SearchForm'
-import { boardWithAddedCard, boardWithCards } from './search'
 import type { Board, Card } from './types'
 
 export default function App() {
@@ -14,6 +15,11 @@ export default function App() {
   // 検索中の表示で追加したカード。条件に一致しなくても、追加したことが分かるように表示する
   const [added, setAdded] = useState<Card[]>([])
   const searchController = useRef<AbortController | null>(null)
+  // 更新モーダルで開いているカード
+  const [editingId, setEditingId] = useState<number | null>(null)
+  // ドラッグで移動した内容を保存している間
+  const [moving, setMoving] = useState(false)
+  const [moveError, setMoveError] = useState<string | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -49,6 +55,37 @@ export default function App() {
     setAdded((current) => [...current, card])
   }
 
+  // 先に画面を動かし、保存に失敗したら元の位置に戻す
+  const moveByDrag = async (cardId: number, listId: number, position: number) => {
+    const from = board && locateCard(board, cardId)
+    if (!from) return
+    setMoveError(null)
+    setMoving(true)
+    setBoard((current) => current && boardWithMovedCard(current, cardId, listId, position))
+    try {
+      // DB に保存された並びを、そのまま画面に反映する
+      setBoard(await moveCard(cardId, listId, position))
+    } catch (e) {
+      setBoard((current) => current && boardWithMovedCard(current, cardId, from.listId, from.index))
+      setMoveError((e as Error).message)
+    } finally {
+      setMoving(false)
+    }
+  }
+
+  // 更新モーダルの保存。まとめて保存できてから画面に反映する(失敗したら画面は保存前のまま)
+  const saveCard = async (cardId: number, changes: CardChanges) => {
+    const before = board && locateCard(board, cardId)
+    if (!before) return
+    setMoveError(null)
+    const { listId, position, priority, dueDate } = changes
+    const moved = listId !== before.listId || position !== before.index
+    if (moved || priority !== before.card.priority || dueDate !== before.card.dueDate) {
+      setBoard(await updateCard(cardId, { priority, dueDate, ...(moved && { listId, position }) }))
+    }
+    setEditingId(null)
+  }
+
   const search = (condition: SearchCondition) => {
     if (Object.values(condition).every((value) => value.trim() === '')) {
       clear()
@@ -68,8 +105,8 @@ export default function App() {
 
   const shownBoard = (all: Board) => {
     if (results === null) return all
-    const notInResults = added.filter((card) => results.every((result) => result.id !== card.id))
-    return boardWithCards(all, [...results, ...notInResults])
+    // 内容はボードのものを使う(検索後の更新や移動も反映される)
+    return boardWithOnly(all, new Set([...results, ...added].map((card) => card.id)))
   }
 
   return (
@@ -95,7 +132,28 @@ export default function App() {
               </p>
             )
           )}
-          <BoardView board={shownBoard(board)} onAddCard={addCard} />
+          {results !== null && <p className="message hint">検索中はドラッグで移動できません。</p>}
+          {moveError !== null && (
+            <p className="message error" role="alert">
+              {moveError}
+            </p>
+          )}
+          <BoardView
+            board={shownBoard(board)}
+            // 検索中は一部のカードしか見えないので、順番を決められない
+            dragDisabled={results !== null || moving}
+            onAddCard={addCard}
+            onOpenCard={setEditingId}
+            onMoveCard={moveByDrag}
+          />
+          {editingId !== null && (
+            <EditCard
+              board={board}
+              cardId={editingId}
+              onSave={(changes) => saveCard(editingId, changes)}
+              onClose={() => setEditingId(null)}
+            />
+          )}
         </>
       )}
     </>

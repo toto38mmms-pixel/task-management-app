@@ -17,7 +17,7 @@
 | [non-functional-requirements.md](non-functional-requirements.md) | 性能・容量・信頼性・セキュリティなどの数値基準 | ドラフト |
 | [acceptance-criteria.md](acceptance-criteria.md) | 完成チェックリスト(機能・非機能) | ドラフト |
 | [development-plan.md](development-plan.md) | 開発の進め方(作業順) | ドラフト |
-| [tech-stack.md](tech-stack.md) | 使用している技術の実際のバージョン | 2026-12-13 時点 |
+| [tech-stack.md](tech-stack.md) | 使用している技術の実際のバージョン | 2026-12-15 時点 |
 
 **読む順番の目安**: この文書 → ユースケース → 画面 → データ・API → 非機能 → 受け入れ基準
 

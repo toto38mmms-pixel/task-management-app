@@ -94,7 +94,7 @@ erDiagram
 | カード1件取得 | GET | /api/cards/{id} |
 | カード検索 | GET | /api/cards/search?keyword=&priority=&listId= |
 | カード追加 | POST | /api/cards |
-| カード更新(タイトル・メモ・優先度・期限・完了チェック) | PUT | /api/cards/{id} |
+| カード更新(優先度・期限・移動。タイトル・メモ・完了チェックは未実装) | PUT | /api/cards/{id} |
 | カード移動(リストと位置の変更) | PUT | /api/cards/{id}/move |
 | リスト内のカードの並べ替え | POST | /api/lists/{id}/sort |
 | カード削除 | DELETE | /api/cards/{id} |
@@ -120,5 +120,25 @@ erDiagram
 | 400 | タイトルが空・101文字以上、`listId` がない |
 | 404 | リストがない |
 | 409 | リスト内が100枚、または全体が500枚(NF-05) |
+
+**カード更新** `PUT /api/cards/{id}`(本文は JSON `{"priority": 1, "dueDate": "2026-12-20", "listId": 2, "position": 0}`)
+
+- `priority` と `dueDate` は置き換える。省略または null は未設定にする。期限を消すと完了チェックも外す
+- `listId` を指定すると移動もする。移動しない場合は `listId` と `position` を省略する
+- 全体を1つのトランザクションで保存し、途中で失敗したら何も保存しない
+- 200 と更新後のボード全体(`GET /api/board` と同じ形)を返す
+
+**カード移動** `PUT /api/cards/{id}/move`(本文は JSON `{"listId": 2, "position": 0}`)
+
+- `position` は移動先で上から何番目か(0始まり)。省略時と末尾より大きい場合は末尾
+- 移動元と移動先の順番を 0 から振り直し、200 と移動後のボード全体を返す
+
+更新と移動のエラー
+
+| 状態 | 条件 |
+|---|---|
+| 400 | `priority` が1〜3以外、期限の年が1〜9999以外、`position` が負、`listId` がない(移動、または `position` だけ指定) |
+| 404 | カードまたはリストがない |
+| 409 | 別のリストへの移動で、移動先が100枚 |
 
 ※ 文字数などの上限・エラー時の動作は[非機能要件](non-functional-requirements.md)と[ユースケース](use-cases.md)に従う。
