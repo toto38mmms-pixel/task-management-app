@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { createCard, fetchBoard, moveCard, searchCards, updateCard, type SearchCondition } from './api'
+import { createCard, fetchBoard, moveCard, searchCards, updateCard, type NewCard, type SearchCondition } from './api'
 import { boardWithAddedCard, boardWithMovedCard, boardWithOnly, locateCard } from './board'
 import BoardView from './components/Board'
 import EditCard, { type CardChanges } from './components/EditCard'
@@ -49,8 +49,8 @@ export default function App() {
   }
 
   // 保存に成功してから画面に足す(失敗したときに画面と DB がずれないように)
-  const addCard = async (listId: number, title: string, description: string | null) => {
-    const card = await createCard(listId, title, description)
+  const addCard = async (input: NewCard) => {
+    const card = await createCard(input)
     setBoard((current) => current && boardWithAddedCard(current, card))
     setAdded((current) => [...current, card])
   }
@@ -78,16 +78,17 @@ export default function App() {
     const before = board && locateCard(board, cardId)
     if (!before) return
     setMoveError(null)
-    const { listId, description, priority, dueDate } = changes
+    const { listId, title, description, priority, dueDate } = changes
     const moved = listId !== before.listId
     const { card } = before
     if (
       moved ||
+      title !== card.title ||
       description !== card.description ||
       priority !== card.priority ||
       dueDate !== card.dueDate
     ) {
-      setBoard(await updateCard(cardId, { description, priority, dueDate, ...(moved && { listId }) }))
+      setBoard(await updateCard(cardId, { title, description, priority, dueDate, ...(moved && { listId }) }))
     }
     setEditingId(null)
   }

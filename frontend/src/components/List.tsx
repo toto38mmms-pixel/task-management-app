@@ -1,18 +1,21 @@
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useEffect, useRef, useState } from 'react'
+import type { NewCard } from '../api'
 import type { BoardList } from '../types'
 import AddCard from './AddCard'
 import CardView from './Card'
 
 type Props = {
   list: BoardList
+  /** 追加モーダルで移動先に選べるリスト */
+  lists: BoardList[]
   dragDisabled: boolean
-  onAddCard: (listId: number, title: string, description: string | null) => Promise<void>
+  onAddCard: (input: NewCard) => Promise<void>
   onOpenCard: (cardId: number) => void
 }
 
-export default function List({ list, dragDisabled, onAddCard, onOpenCard }: Props) {
+export default function List({ list, lists, dragDisabled, onAddCard, onOpenCard }: Props) {
   // カードがないリストや、カードの下の空きにも落とせるようにする
   const { setNodeRef } = useDroppable({ id: `list-${list.id}`, data: { type: 'list', listId: list.id } })
   const cardsRef = useRef<HTMLUListElement>(null)
@@ -24,9 +27,10 @@ export default function List({ list, dragDisabled, onAddCard, onOpenCard }: Prop
     if (addedCount > 0 && cards !== null) cards.scrollTop = cards.scrollHeight
   }, [addedCount])
 
-  const add = async (title: string, description: string | null) => {
-    await onAddCard(list.id, title, description)
-    setAddedCount((count) => count + 1)
+  const add = async (input: NewCard) => {
+    await onAddCard(input)
+    // 別のリストへ追加したときは、このリストをスクロールしない
+    if (input.listId === list.id) setAddedCount((count) => count + 1)
   }
 
   return (
@@ -42,7 +46,7 @@ export default function List({ list, dragDisabled, onAddCard, onOpenCard }: Prop
           ))}
         </ul>
       </SortableContext>
-      <AddCard listName={list.name} onAdd={add} />
+      <AddCard listId={list.id} lists={lists} onAdd={add} />
     </section>
   )
 }

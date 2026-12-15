@@ -50,12 +50,23 @@ async function save<T>(method: 'POST' | 'PUT', url: string, body: unknown): Prom
   return (await response.json()) as T
 }
 
+/** 追加するカードの内容 */
+export type NewCard = {
+  listId: number
+  title: string
+  description: string | null
+  priority: number | null
+  dueDate: string | null
+}
+
 /** カードを追加し、DB に保存されたカードを返す */
-export function createCard(listId: number, title: string, description: string | null): Promise<Card> {
-  return save<Card>('POST', '/api/cards', { listId, title, description })
+export function createCard(input: NewCard): Promise<Card> {
+  return save<Card>('POST', '/api/cards', input)
 }
 
 export type CardUpdate = {
+  /** 変えるときだけ指定する */
+  title?: string
   description: string | null
   priority: number | null
   dueDate: string | null

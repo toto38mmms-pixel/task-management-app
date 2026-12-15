@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { locateCard } from '../board'
 import type { Board } from '../types'
-import { MAX_DESCRIPTION_LENGTH } from './AddCard'
+import { ignoreImeEnter } from '../ime'
+import { validate } from '../validation'
 import Modal from './Modal'
 
 /** 更新モーダルで指定する内容 */
 export type CardChanges = {
   listId: number
+  title: string
   description: string | null
   priority: number | null
   dueDate: string | null
@@ -19,32 +21,31 @@ type Props = {
   onClose: () => void
 }
 
-/** カードの更新モーダル(ステータス・メモ・優先度・期限) */
+/** カードの更新モーダル(タイトル・ステータス・メモ・優先度・期限) */
 export default function EditCard({ board, cardId, onSave, onClose }: Props) {
   // 開いた時点の内容を初期値にする
   const [initial] = useState(() => locateCard(board, cardId)!)
   const [listId, setListId] = useState(initial.listId)
+  const [title, setTitle] = useState(initial.card.title)
   const [description, setDescription] = useState(initial.card.description ?? '')
   const [priority, setPriority] = useState(initial.card.priority?.toString() ?? '')
   const [dueDate, setDueDate] = useState(initial.card.dueDate ?? '')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  const current = locateCard(board, cardId)!
-
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (saving) return
     const trimmedDescription = description.trim()
-    if ([...trimmedDescription].length > MAX_DESCRIPTION_LENGTH) {
-      setError(`メモは${MAX_DESCRIPTION_LENGTH}文字以内で入力してください`)
-      return
-    }
-    setError(null)
+    const trimmedTitle = title.trim()
+    const invalid = validate(trimmedTitle, trimmedDescription)
+    setError(invalid)
+    if (invalid !== null) return
     setSaving(true)
     try {
       await onSave({
         listId,
+        title: trimmedTitle,
         description: trimmedDescription === '' ? null : trimmedDescription,
         priority: priority === '' ? null : Number(priority),
         dueDate: dueDate === '' ? null : dueDate,
@@ -58,7 +59,18 @@ export default function EditCard({ board, cardId, onSave, onClose }: Props) {
   return (
     <Modal title="カードを更新" busy={saving} onClose={onClose}>
       <form onSubmit={submit}>
-        <p className="modal-card-title">{current.card.title}</p>
+        <label className="field">
+          タイトル
+          <input
+            type="text"
+            aria-label="カードのタイトル"
+            autoFocus
+            readOnly={saving}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onKeyDown={ignoreImeEnter}
+          />
+        </label>
         <label className="field">
           ステータス
           <select value={listId} disabled={saving} onChange={(e) => setListId(Number(e.target.value))}>

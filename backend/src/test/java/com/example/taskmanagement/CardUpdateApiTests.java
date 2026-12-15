@@ -221,6 +221,21 @@ class CardUpdateApiTests {
         assertThat((String) row(id).get("description")).hasSize(1000).startsWith("あ");
     }
 
+    @Test
+    void タイトルを変更でき_空や101文字以上は保存しない_指定しなければ変えない() throws Exception {
+        long id = insert(listId(0), "元", 0);
+
+        update(id, "{\"title\": \"  新しい  \"}").andExpect(status().isOk());
+        assertThat(row(id).get("title")).isEqualTo("新しい");
+
+        update(id, "{\"title\": \"   \"}").andExpect(status().isBadRequest());
+        update(id, "{\"title\": \"%s\"}".formatted("あ".repeat(101))).andExpect(status().isBadRequest());
+        assertThat(row(id).get("title")).isEqualTo("新しい");
+
+        update(id, "{\"description\": \"メモ\"}").andExpect(status().isOk());
+        assertThat(row(id).get("title")).isEqualTo("新しい");
+    }
+
     private ResultActions update(long id, String body) throws Exception {
         return send(String.valueOf(id), body);
     }

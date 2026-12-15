@@ -81,19 +81,17 @@ public class BoardService {
      */
     @Transactional
     public BoardResponse updateCard(Long id, CardUpdateRequest request) {
+        String title = request.title() == null ? null : normalizeTitle(request.title());
         String description = normalizeDescription(request.description());
-        Short priority = request.priority();
-        if (priority != null && (priority < 1 || priority > 3)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "priority は 1〜3 で指定してください");
-        }
-        LocalDate dueDate = request.dueDate();
-        if (dueDate != null && (dueDate.getYear() < 1 || dueDate.getYear() > 9999)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "期限の年は 1〜9999 で指定してください");
-        }
+        Short priority = validatePriority(request.priority());
+        LocalDate dueDate = validateDueDate(request.dueDate());
         if (request.listId() == null && request.position() != null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "listId を指定してください");
         }
         Card card = findCard(id);
+        if (title != null) {
+            card.setTitle(title);
+        }
         card.setDescription(description);
         card.setPriority(priority);
         card.setDueDate(dueDate);
@@ -143,6 +141,33 @@ public class BoardService {
         }
     }
 
+    /** タイトルの前後の空白を除く。空・長すぎは 400 */
+    private static String normalizeTitle(String title) {
+        String stripped = title == null ? "" : title.strip();
+        if (stripped.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "タイトルを入力してください");
+        }
+        // 絵文字なども1文字と数える(DB の varchar(100) と同じ数え方)
+        if (stripped.codePointCount(0, stripped.length()) > MAX_TITLE_LENGTH) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "100文字以内で入力してください");
+        }
+        return stripped;
+    }
+
+    private static Short validatePriority(Short priority) {
+        if (priority != null && (priority < 1 || priority > 3)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "priority は 1〜3 で指定してください");
+        }
+        return priority;
+    }
+
+    private static LocalDate validateDueDate(LocalDate dueDate) {
+        if (dueDate != null && (dueDate.getYear() < 1 || dueDate.getYear() > 9999)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "期限の年は 1〜9999 で指定してください");
+        }
+        return dueDate;
+    }
+
     /** メモの前後の空白を除く。空なら null(未設定)にし、長すぎれば 400 */
     private static String normalizeDescription(String description) {
         if (description == null || description.isBlank()) {
@@ -176,15 +201,10 @@ public class BoardService {
     /** 指定されたリストの末尾にカードを追加する */
     @Transactional
     public CardResponse createCard(CardCreateRequest request) {
-        String title = request.title() == null ? "" : request.title().strip();
-        if (title.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "タイトルを入力してください");
-        }
-        // 絵文字なども1文字と数える(DB の varchar(100) と同じ数え方)
-        if (title.codePointCount(0, title.length()) > MAX_TITLE_LENGTH) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "100文字以内で入力してください");
-        }
+        String title = normalizeTitle(request.title());
         String description = normalizeDescription(request.description());
+        Short priority = validatePriority(request.priority());
+        LocalDate dueDate = validateDueDate(request.dueDate());
         if (request.listId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "listId を指定してください");
         }
@@ -201,6 +221,8 @@ public class BoardService {
         card.setList(list);
         card.setTitle(title);
         card.setDescription(description);
+        card.setPriority(priority);
+        card.setDueDate(dueDate);
         card.setPosition(cards.findFirstByListIdOrderByPositionDesc(list.getId())
                 .map(last -> last.getPosition() + 1)
                 .orElse(0));
