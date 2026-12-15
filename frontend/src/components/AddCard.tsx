@@ -1,29 +1,25 @@
 import { useState, type FormEvent } from 'react'
+import type { NewCard } from '../api'
+import type { BoardList } from '../types'
 import { ignoreImeEnter } from '../ime'
+import { validate } from '../validation'
 import Modal from './Modal'
 
-export const MAX_DESCRIPTION_LENGTH = 1000
-const MAX_TITLE_LENGTH = 100
-
-/** 入力に問題があればその説明を返す。なければ null */
-const validate = (title: string, description: string) => {
-  if (title === '') return 'タイトルを入力してください'
-  // 絵文字なども1文字と数える(サーバーと同じ数え方)
-  if ([...title].length > MAX_TITLE_LENGTH) return `${MAX_TITLE_LENGTH}文字以内で入力してください`
-  if ([...description].length > MAX_DESCRIPTION_LENGTH) return `メモは${MAX_DESCRIPTION_LENGTH}文字以内で入力してください`
-  return null
-}
-
 type Props = {
-  listName: string
-  onAdd: (title: string, description: string | null) => Promise<void>
+  /** このボタンのあるリスト(モーダルを開いたときの初期の選択) */
+  listId: number
+  lists: BoardList[]
+  onAdd: (input: NewCard) => Promise<void>
 }
 
 /** 「+ カード追加」ボタンと、押すと開く登録モーダル */
-export default function AddCard({ listName, onAdd }: Props) {
+export default function AddCard({ listId: defaultListId, lists, onAdd }: Props) {
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [listId, setListId] = useState(defaultListId)
+  const [priority, setPriority] = useState('')
+  const [dueDate, setDueDate] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -31,6 +27,9 @@ export default function AddCard({ listName, onAdd }: Props) {
     setOpen(false)
     setTitle('')
     setDescription('')
+    setListId(defaultListId)
+    setPriority('')
+    setDueDate('')
     setError(null)
   }
 
@@ -46,7 +45,13 @@ export default function AddCard({ listName, onAdd }: Props) {
 
     setSaving(true)
     try {
-      await onAdd(trimmed, trimmedDescription === '' ? null : trimmedDescription)
+      await onAdd({
+        listId,
+        title: trimmed,
+        description: trimmedDescription === '' ? null : trimmedDescription,
+        priority: priority === '' ? null : Number(priority),
+        dueDate: dueDate === '' ? null : dueDate,
+      })
       close()
     } catch (e) {
       // 入力した内容は残し、もう一度試せるようにする
@@ -62,7 +67,7 @@ export default function AddCard({ listName, onAdd }: Props) {
         + カード追加
       </button>
       {open && (
-        <Modal title={`カードを追加(${listName})`} busy={saving} onClose={close}>
+        <Modal title="カードを追加" busy={saving} onClose={close}>
           <form onSubmit={submit}>
             <label className="field">
               タイトル
@@ -78,6 +83,16 @@ export default function AddCard({ listName, onAdd }: Props) {
               />
             </label>
             <label className="field">
+              リスト
+              <select value={listId} disabled={saving} onChange={(e) => setListId(Number(e.target.value))}>
+                {lists.map((list) => (
+                  <option key={list.id} value={list.id}>
+                    {list.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
               メモ
               <textarea
                 rows={4}
@@ -85,6 +100,25 @@ export default function AddCard({ listName, onAdd }: Props) {
                 readOnly={saving}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              優先度
+              <select value={priority} disabled={saving} onChange={(e) => setPriority(e.target.value)}>
+                <option value="">なし</option>
+                <option value="1">高</option>
+                <option value="2">中</option>
+                <option value="3">低</option>
+              </select>
+            </label>
+            <label className="field">
+              期限
+              <input
+                type="date"
+                max="9999-12-31"
+                value={dueDate}
+                disabled={saving}
+                onChange={(e) => setDueDate(e.target.value)}
               />
             </label>
             {error !== null && (

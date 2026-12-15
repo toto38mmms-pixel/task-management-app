@@ -15,6 +15,7 @@ import {
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { useState } from 'react'
+import type { NewCard } from '../api'
 import { boardWithMovedCard, locateCard } from '../board'
 import type { Board } from '../types'
 import { CardBody } from './Card'
@@ -43,7 +44,7 @@ const screenReaderInstructions = {
 type Props = {
   board: Board
   dragDisabled: boolean
-  onAddCard: (listId: number, title: string, description: string | null) => Promise<void>
+  onAddCard: (input: NewCard) => Promise<void>
   onOpenCard: (cardId: number) => void
   onMoveCard: (cardId: number, listId: number, position: number) => void
 }
@@ -124,6 +125,7 @@ export default function BoardView({ board, dragDisabled, onAddCard, onOpenCard, 
           <List
             key={list.id}
             list={list}
+            lists={shown.lists}
             dragDisabled={dragDisabled}
             onAddCard={onAddCard}
             onOpenCard={onOpenCard}

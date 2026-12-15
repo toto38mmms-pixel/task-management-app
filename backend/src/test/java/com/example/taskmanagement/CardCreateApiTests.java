@@ -132,6 +132,22 @@ class CardCreateApiTests {
         assertThat(cardCount()).isZero();
     }
 
+    @Test
+    void 優先度と期限を指定して追加できる_範囲外は保存しない() throws Exception {
+        long listId = listId(0);
+
+        send("{\"listId\": %d, \"title\": \"A\", \"priority\": 1, \"dueDate\": \"2026-12-31\"}".formatted(listId))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.priority").value(1))
+                .andExpect(jsonPath("$.dueDate").value("2026-12-31"));
+        send("{\"listId\": %d, \"title\": \"B\", \"priority\": 4}".formatted(listId))
+                .andExpect(status().isBadRequest());
+        send("{\"listId\": %d, \"title\": \"C\", \"dueDate\": \"+10000-01-01\"}".formatted(listId))
+                .andExpect(status().isBadRequest());
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM cards", Integer.class)).isEqualTo(1);
+    }
+
     private ResultActions create(long listId, String title) throws Exception {
         return send("{\"listId\": %d, \"title\": \"%s\"}".formatted(listId, title));
     }

@@ -59,13 +59,38 @@ const submit = () => fireEvent.click(screen.getByRole('button', { name: '保存'
 const closed = () => waitFor(() => expect(dialog()).not.toBeInTheDocument())
 
 describe('カードの更新', () => {
+  it('タイトルを変更して保存すると、ボードに反映される', async () => {
+    const puts = await renderApp()
+
+    openCard('設計')
+    choose('カードのタイトル', '  詳細設計  ')
+    submit()
+
+    await closed()
+    expect(puts()).toEqual([['/api/cards/1', { title: '詳細設計', description: null, priority: null, dueDate: null }]])
+    expect(titles('未着手')).toEqual(['詳細設計', '買い物'])
+  })
+
+  it('タイトルが空・101文字以上なら、送らずにエラーを表示する', async () => {
+    const puts = await renderApp()
+
+    openCard('設計')
+    choose('カードのタイトル', '  ')
+    submit()
+    expect(await screen.findByRole('alert')).toHaveTextContent('タイトルを入力')
+    choose('カードのタイトル', 'あ'.repeat(101))
+    submit()
+    expect(await screen.findByRole('alert')).toHaveTextContent('100文字以内')
+    expect(puts()).toHaveLength(0)
+  })
+
   it('カードをクリックすると、今の内容が入った更新モーダルが開く', async () => {
     await renderApp()
 
     openCard('買い物')
 
     expect(dialog()).toHaveAccessibleName('カードを更新')
-    expect(within(dialog()!).getByText('買い物')).toBeInTheDocument()
+    expect(field('カードのタイトル')).toHaveValue('買い物')
     expect(field('ステータス')).toHaveValue('1')
     expect(field('メモ')).toHaveValue('')
     expect(screen.queryByLabelText('順番')).not.toBeInTheDocument()
@@ -83,7 +108,7 @@ describe('カードの更新', () => {
 
     await closed()
     // 移動していないときは、listId と position を送らない
-    expect(puts()).toEqual([['/api/cards/1', { description: null, priority: 1, dueDate: '2026-12-20' }]])
+    expect(puts()).toEqual([['/api/cards/1', { title: '設計', description: null, priority: 1, dueDate: '2026-12-20' }]])
     expect(screen.getByText('優先度 高')).toBeInTheDocument()
     expect(screen.getByText('📅 12/20')).toBeInTheDocument()
   })
@@ -100,7 +125,7 @@ describe('カードの更新', () => {
     submit()
 
     await closed()
-    expect(puts()[1]).toEqual(['/api/cards/1', { description: null, priority: null, dueDate: null }])
+    expect(puts()[1]).toEqual(['/api/cards/1', { title: '設計', description: null, priority: null, dueDate: null }])
     expect(screen.queryByText('📅 12/20')).not.toBeInTheDocument()
   })
 
@@ -117,7 +142,7 @@ describe('カードの更新', () => {
     await closed()
     // 移動先のリストの末尾に入る(順番は送らない)
     expect(puts()).toEqual([
-      ['/api/cards/1', { description: '画面の構成を決める', priority: 2, dueDate: '2026-12-20', listId: 2 }],
+      ['/api/cards/1', { title: '設計', description: '画面の構成を決める', priority: 2, dueDate: '2026-12-20', listId: 2 }],
     ])
     expect(titles('未着手')).toEqual(['買い物'])
     expect(titles('進行中')).toEqual(['レビュー', '設計'])

@@ -51,7 +51,7 @@ describe('カード追加', () => {
     await waitFor(() => expect(titles()).toEqual(['設計', '牛乳を買う']))
     expect(posts()).toHaveLength(1)
     expect(posts()[0][1]?.method).toBe('POST')
-    expect(JSON.parse(posts()[0][1]?.body as string)).toEqual({ listId: 1, title: '牛乳を買う', description: null })
+    expect(JSON.parse(posts()[0][1]?.body as string)).toEqual({ listId: 1, title: '牛乳を買う', description: null, priority: null, dueDate: null })
     // 追加できたらモーダルを閉じて、ボードを見せる
     expect(dialog()).not.toBeInTheDocument()
   })
@@ -65,7 +65,7 @@ describe('カード追加', () => {
     add()
 
     await waitFor(() => expect(dialog()).not.toBeInTheDocument())
-    expect(JSON.parse(posts()[0][1]?.body as string)).toEqual({ listId: 1, title: '牛乳を買う', description: '低脂肪のもの' })
+    expect(JSON.parse(posts()[0][1]?.body as string)).toEqual({ listId: 1, title: '牛乳を買う', description: '低脂肪のもの', priority: null, dueDate: null })
   })
 
   it('1001文字以上のメモは送らない', async () => {
@@ -80,12 +80,30 @@ describe('カード追加', () => {
     expect(posts()).toHaveLength(0)
   })
 
-  it('押すと、追加先のリスト名が付いた登録モーダルが開く', async () => {
+  it('押すと登録モーダルが開き、リストはボタンのあったリストが選ばれている', async () => {
     await renderApp(async () => json({}, 201))
 
     expect(dialog()).not.toBeInTheDocument()
     open('進行中')
-    expect(dialog()).toHaveAccessibleName('カードを追加(進行中)')
+    expect(dialog()).toHaveAccessibleName('カードを追加')
+    expect(within(dialog()!).getByLabelText('リスト')).toHaveValue('2')
+  })
+
+  it('リスト・優先度・期限を選んで追加でき、選んだリストの末尾に表示される', async () => {
+    const posts = await renderApp(async () => json({ ...card(2, 2, '牛乳を買う'), priority: 1, dueDate: '2026-12-31' }, 201))
+
+    open()
+    type('牛乳を買う')
+    fireEvent.change(within(dialog()!).getByLabelText('リスト'), { target: { value: '2' } })
+    fireEvent.change(within(dialog()!).getByLabelText('優先度'), { target: { value: '1' } })
+    fireEvent.change(within(dialog()!).getByLabelText('期限'), { target: { value: '2026-12-31' } })
+    add()
+
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument())
+    expect(JSON.parse(posts()[0][1]?.body as string)).toEqual({
+      listId: 2, title: '牛乳を買う', description: null, priority: 1, dueDate: '2026-12-31',
+    })
+    expect(titles('進行中')).toEqual(['牛乳を買う優先度 高📅 12/31'])
   })
 
   it('空と101文字以上は送らず、エラーを表示する', async () => {
