@@ -16,6 +16,7 @@ export function CardBody({ card }: { card: Card }) {
   return (
     <>
       <div>{card.title}</div>
+      {card.description !== null && <div className="memo">{card.description}</div>}
       {(card.priority !== null || card.dueDate !== null) && (
         <div className="meta">
           {card.priority !== null && (

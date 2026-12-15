@@ -33,6 +33,7 @@ public class BoardService {
 
     /** 上限(NF-05、NF-06) */
     private static final int MAX_TITLE_LENGTH = 100;
+    private static final int MAX_DESCRIPTION_LENGTH = 1000;
     private static final int MAX_CARDS_PER_LIST = 100;
     private static final int MAX_CARDS_PER_BOARD = 500;
 
@@ -75,11 +76,12 @@ public class BoardService {
     }
 
     /**
-     * 優先度と期限を置き換え、listId の指定があれば移動もする。期限を消したときは、完了チェックも外す。
+     * メモ・優先度・期限を置き換え、listId の指定があれば移動もする。期限を消したときは、完了チェックも外す。
      * 1つのトランザクションなので、途中で失敗したら何も保存されない。
      */
     @Transactional
     public BoardResponse updateCard(Long id, CardUpdateRequest request) {
+        String description = normalizeDescription(request.description());
         Short priority = request.priority();
         if (priority != null && (priority < 1 || priority > 3)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "priority は 1〜3 で指定してください");
@@ -92,6 +94,7 @@ public class BoardService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "listId を指定してください");
         }
         Card card = findCard(id);
+        card.setDescription(description);
         card.setPriority(priority);
         card.setDueDate(dueDate);
         if (dueDate == null) {
@@ -140,6 +143,18 @@ public class BoardService {
         }
     }
 
+    /** メモの前後の空白を除く。空なら null(未設定)にし、長すぎれば 400 */
+    private static String normalizeDescription(String description) {
+        if (description == null || description.isBlank()) {
+            return null;
+        }
+        String stripped = description.strip();
+        if (stripped.codePointCount(0, stripped.length()) > MAX_DESCRIPTION_LENGTH) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "メモは1000文字以内で入力してください");
+        }
+        return stripped;
+    }
+
     private Card findCard(Long id) {
         return cards.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "カードが見つかりません"));
@@ -169,6 +184,7 @@ public class BoardService {
         if (title.codePointCount(0, title.length()) > MAX_TITLE_LENGTH) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "100文字以内で入力してください");
         }
+        String description = normalizeDescription(request.description());
         if (request.listId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "listId を指定してください");
         }
@@ -184,6 +200,7 @@ public class BoardService {
         Card card = new Card();
         card.setList(list);
         card.setTitle(title);
+        card.setDescription(description);
         card.setPosition(cards.findFirstByListIdOrderByPositionDesc(list.getId())
                 .map(last -> last.getPosition() + 1)
                 .orElse(0));

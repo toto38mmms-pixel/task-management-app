@@ -43,7 +43,7 @@ const screenReaderInstructions = {
 type Props = {
   board: Board
   dragDisabled: boolean
-  onAddCard: (listId: number, title: string) => Promise<void>
+  onAddCard: (listId: number, title: string, description: string | null) => Promise<void>
   onOpenCard: (cardId: number) => void
   onMoveCard: (cardId: number, listId: number, position: number) => void
 }

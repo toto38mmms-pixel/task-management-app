@@ -111,6 +111,27 @@ class CardCreateApiTests {
                 .andExpect(jsonPath("$.detail").value("カードは全体で500枚までです"));
     }
 
+    @Test
+    void メモを付けて追加できる() throws Exception {
+        send("{\"listId\": %d, \"title\": \"A\", \"description\": \"  詳しい内容  \"}".formatted(listId(0)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.description").value("詳しい内容"));
+        send("{\"listId\": %d, \"title\": \"B\", \"description\": \"  \"}".formatted(listId(0)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.description").doesNotExist());
+
+        assertThat(jdbc.queryForList("SELECT description FROM cards ORDER BY id", String.class))
+                .containsExactly("詳しい内容", null);
+    }
+
+    @Test
+    void 長すぎるメモは追加しない() throws Exception {
+        send("{\"listId\": %d, \"title\": \"A\", \"description\": \"%s\"}".formatted(listId(0), "あ".repeat(1001)))
+                .andExpect(status().isBadRequest());
+
+        assertThat(cardCount()).isZero();
+    }
+
     private ResultActions create(long listId, String title) throws Exception {
         return send("{\"listId\": %d, \"title\": \"%s\"}".formatted(listId, title));
     }
