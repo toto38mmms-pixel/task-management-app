@@ -198,6 +198,29 @@ class CardUpdateApiTests {
         assertOrder(0, "A");
     }
 
+    @Test
+    void メモを保存し空にすると未設定に戻す() throws Exception {
+        long id = insert(listId(0), "A", 0);
+
+        update(id, "{\"description\": \"  買うもの: 牛乳\\n卵  \"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lists[0].cards[0].description").value("買うもの: 牛乳\n卵"));
+        assertThat(row(id).get("description")).isEqualTo("買うもの: 牛乳\n卵");
+
+        update(id, "{\"description\": \"\"}").andExpect(status().isOk());
+        assertThat(row(id).get("description")).isNull();
+    }
+
+    @Test
+    void メモは1000文字まで保存でき1001文字以上は保存しない() throws Exception {
+        long id = insert(listId(0), "A", 0);
+
+        update(id, "{\"description\": \"%s\"}".formatted("あ".repeat(1000))).andExpect(status().isOk());
+        update(id, "{\"description\": \"%s\"}".formatted("い".repeat(1001))).andExpect(status().isBadRequest());
+
+        assertThat((String) row(id).get("description")).hasSize(1000).startsWith("あ");
+    }
+
     private ResultActions update(long id, String body) throws Exception {
         return send(String.valueOf(id), body);
     }

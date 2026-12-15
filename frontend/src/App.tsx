@@ -49,8 +49,8 @@ export default function App() {
   }
 
   // 保存に成功してから画面に足す(失敗したときに画面と DB がずれないように)
-  const addCard = async (listId: number, title: string) => {
-    const card = await createCard(listId, title)
+  const addCard = async (listId: number, title: string, description: string | null) => {
+    const card = await createCard(listId, title, description)
     setBoard((current) => current && boardWithAddedCard(current, card))
     setAdded((current) => [...current, card])
   }
@@ -78,10 +78,16 @@ export default function App() {
     const before = board && locateCard(board, cardId)
     if (!before) return
     setMoveError(null)
-    const { listId, position, priority, dueDate } = changes
-    const moved = listId !== before.listId || position !== before.index
-    if (moved || priority !== before.card.priority || dueDate !== before.card.dueDate) {
-      setBoard(await updateCard(cardId, { priority, dueDate, ...(moved && { listId, position }) }))
+    const { listId, description, priority, dueDate } = changes
+    const moved = listId !== before.listId
+    const { card } = before
+    if (
+      moved ||
+      description !== card.description ||
+      priority !== card.priority ||
+      dueDate !== card.dueDate
+    ) {
+      setBoard(await updateCard(cardId, { description, priority, dueDate, ...(moved && { listId }) }))
     }
     setEditingId(null)
   }

@@ -8,7 +8,7 @@ import CardView from './Card'
 type Props = {
   list: BoardList
   dragDisabled: boolean
-  onAddCard: (listId: number, title: string) => Promise<void>
+  onAddCard: (listId: number, title: string, description: string | null) => Promise<void>
   onOpenCard: (cardId: number) => void
 }
 
@@ -24,8 +24,8 @@ export default function List({ list, dragDisabled, onAddCard, onOpenCard }: Prop
     if (addedCount > 0 && cards !== null) cards.scrollTop = cards.scrollHeight
   }, [addedCount])
 
-  const add = async (title: string) => {
-    await onAddCard(list.id, title)
+  const add = async (title: string, description: string | null) => {
+    await onAddCard(list.id, title, description)
     setAddedCount((count) => count + 1)
   }
 

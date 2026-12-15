@@ -51,20 +51,20 @@ async function save<T>(method: 'POST' | 'PUT', url: string, body: unknown): Prom
 }
 
 /** カードを追加し、DB に保存されたカードを返す */
-export function createCard(listId: number, title: string): Promise<Card> {
-  return save<Card>('POST', '/api/cards', { listId, title })
+export function createCard(listId: number, title: string, description: string | null): Promise<Card> {
+  return save<Card>('POST', '/api/cards', { listId, title, description })
 }
 
 export type CardUpdate = {
+  description: string | null
   priority: number | null
   dueDate: string | null
-  /** 移動するときだけ指定する */
+  /** 別のリストへ移すときだけ指定する(移動先の末尾に入る) */
   listId?: number
-  position?: number
 }
 
 /**
- * 優先度と期限を置き換え(null は未設定)、指定があれば移動もする。サーバーは全部まとめて保存するか、
+ * メモ・優先度・期限を置き換え(null は未設定)、listId の指定があれば別のリストへ移す。サーバーは全部まとめて保存するか、
  * 何も保存しないかのどちらか。更新後のボード全体を返す
  */
 export function updateCard(id: number, changes: CardUpdate): Promise<Board> {

@@ -27,7 +27,7 @@ async function renderApp(fail?: { url: string; response: () => Response }) {
     if (url === fail?.url) return fail.response()
     const { listId, position, ...fields } = JSON.parse(init!.body as string)
     const id = Number(url.split('/')[3])
-    if (listId !== undefined) saved = boardWithMovedCard(saved, id, listId, position)
+    if (listId !== undefined) saved = boardWithMovedCard(saved, id, listId, position ?? Infinity)
     saved = {
       ...saved,
       lists: saved.lists.map((list) => ({
@@ -67,7 +67,8 @@ describe('カードの更新', () => {
     expect(dialog()).toHaveAccessibleName('カードを更新')
     expect(within(dialog()!).getByText('買い物')).toBeInTheDocument()
     expect(field('ステータス')).toHaveValue('1')
-    expect(field('順番')).toHaveValue('1')
+    expect(field('メモ')).toHaveValue('')
+    expect(screen.queryByLabelText('順番')).not.toBeInTheDocument()
     expect(field('優先度')).toHaveValue('')
     expect(field('期限')).toHaveValue('')
   })
@@ -82,7 +83,7 @@ describe('カードの更新', () => {
 
     await closed()
     // 移動していないときは、listId と position を送らない
-    expect(puts()).toEqual([['/api/cards/1', { priority: 1, dueDate: '2026-12-20' }]])
+    expect(puts()).toEqual([['/api/cards/1', { description: null, priority: 1, dueDate: '2026-12-20' }]])
     expect(screen.getByText('優先度 高')).toBeInTheDocument()
     expect(screen.getByText('📅 12/20')).toBeInTheDocument()
   })
@@ -99,39 +100,60 @@ describe('カードの更新', () => {
     submit()
 
     await closed()
-    expect(puts()[1]).toEqual(['/api/cards/1', { priority: null, dueDate: null }])
+    expect(puts()[1]).toEqual(['/api/cards/1', { description: null, priority: null, dueDate: null }])
     expect(screen.queryByText('📅 12/20')).not.toBeInTheDocument()
   })
 
-  it('ステータス・順番・優先度・期限を、1回の呼び出しでまとめて保存する', async () => {
+  it('ステータス・メモ・優先度・期限を、1回の呼び出しでまとめて保存する', async () => {
     const puts = await renderApp()
 
     openCard('設計')
     choose('ステータス', '2')
-    // 移動先は末尾が選ばれる
-    expect(field('順番')).toHaveValue('1')
-    choose('順番', '0')
+    choose('メモ', '  画面の構成を決める  ')
     choose('優先度', '2')
     choose('期限', '2026-12-20')
     submit()
 
     await closed()
-    expect(puts()).toEqual([['/api/cards/1', { priority: 2, dueDate: '2026-12-20', listId: 2, position: 0 }]])
+    // 移動先のリストの末尾に入る(順番は送らない)
+    expect(puts()).toEqual([
+      ['/api/cards/1', { description: '画面の構成を決める', priority: 2, dueDate: '2026-12-20', listId: 2 }],
+    ])
     expect(titles('未着手')).toEqual(['買い物'])
-    expect(titles('進行中')).toEqual(['設計', 'レビュー'])
+    expect(titles('進行中')).toEqual(['レビュー', '設計'])
     expect(screen.getByText('優先度 中')).toBeInTheDocument()
+    expect(screen.getByText('画面の構成を決める')).toBeInTheDocument()
   })
 
-  it('同じステータス内で順番を変えられる', async () => {
+  it('メモを保存し、消すこともできる', async () => {
     const puts = await renderApp()
 
-    openCard('買い物')
-    choose('順番', '0')
+    openCard('設計')
+    choose('メモ', '詳しい内容')
+    submit()
+    await closed()
+    expect(screen.getByText('詳しい内容')).toBeInTheDocument()
+
+    openCard('設計')
+    expect(field('メモ')).toHaveValue('詳しい内容')
+    choose('メモ', '')
     submit()
 
     await closed()
-    expect(puts()).toEqual([['/api/cards/2', { priority: null, dueDate: null, listId: 1, position: 0 }]])
-    expect(titles('未着手')).toEqual(['買い物', '設計'])
+    expect(puts().map(([, body]) => (body as { description: string | null }).description)).toEqual(['詳しい内容', null])
+    expect(screen.queryByText('詳しい内容')).not.toBeInTheDocument()
+  })
+
+  it('1001文字以上のメモは保存しない', async () => {
+    const puts = await renderApp()
+
+    openCard('設計')
+    choose('メモ', 'あ'.repeat(1001))
+    submit()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('1000文字以内')
+    expect(puts()).toEqual([])
+    expect(dialog()).toBeInTheDocument()
   })
 
   it('何も変えなければ保存の API を呼ばずに閉じる', async () => {

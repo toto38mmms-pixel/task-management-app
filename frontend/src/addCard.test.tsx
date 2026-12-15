@@ -51,9 +51,33 @@ describe('カード追加', () => {
     await waitFor(() => expect(titles()).toEqual(['設計', '牛乳を買う']))
     expect(posts()).toHaveLength(1)
     expect(posts()[0][1]?.method).toBe('POST')
-    expect(JSON.parse(posts()[0][1]?.body as string)).toEqual({ listId: 1, title: '牛乳を買う' })
+    expect(JSON.parse(posts()[0][1]?.body as string)).toEqual({ listId: 1, title: '牛乳を買う', description: null })
     // 追加できたらモーダルを閉じて、ボードを見せる
     expect(dialog()).not.toBeInTheDocument()
+  })
+
+  it('メモを入力すると、タイトルと一緒に送る', async () => {
+    const posts = await renderApp(async () => json(card(2, 1, '牛乳を買う'), 201))
+
+    open()
+    type('牛乳を買う')
+    fireEvent.change(screen.getByLabelText('メモ'), { target: { value: ' 低脂肪のもの ' } })
+    add()
+
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument())
+    expect(JSON.parse(posts()[0][1]?.body as string)).toEqual({ listId: 1, title: '牛乳を買う', description: '低脂肪のもの' })
+  })
+
+  it('1001文字以上のメモは送らない', async () => {
+    const posts = await renderApp(async () => json({}, 201))
+
+    open()
+    type('牛乳を買う')
+    fireEvent.change(screen.getByLabelText('メモ'), { target: { value: 'あ'.repeat(1001) } })
+    add()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('1000文字以内')
+    expect(posts()).toHaveLength(0)
   })
 
   it('押すと、追加先のリスト名が付いた登録モーダルが開く', async () => {

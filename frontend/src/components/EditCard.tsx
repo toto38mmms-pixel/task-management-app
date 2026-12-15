@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { locateCard } from '../board'
 import type { Board } from '../types'
+import { MAX_DESCRIPTION_LENGTH } from './AddCard'
 import Modal from './Modal'
 
 /** 更新モーダルで指定する内容 */
 export type CardChanges = {
   listId: number
-  /** リスト内の上から何番目か(0始まり) */
-  position: number
+  description: string | null
   priority: number | null
   dueDate: string | null
 }
@@ -19,37 +19,33 @@ type Props = {
   onClose: () => void
 }
 
-/** カードの更新モーダル(ステータス・順番・優先度・期限) */
+/** カードの更新モーダル(ステータス・メモ・優先度・期限) */
 export default function EditCard({ board, cardId, onSave, onClose }: Props) {
   // 開いた時点の内容を初期値にする
   const [initial] = useState(() => locateCard(board, cardId)!)
   const [listId, setListId] = useState(initial.listId)
-  const [position, setPosition] = useState(initial.index)
+  const [description, setDescription] = useState(initial.card.description ?? '')
   const [priority, setPriority] = useState(initial.card.priority?.toString() ?? '')
   const [dueDate, setDueDate] = useState(initial.card.dueDate ?? '')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   const current = locateCard(board, cardId)!
-  const target = board.lists.find((list) => list.id === listId)!
-  // 別のリストへ移すときは、末尾の次まで選べる
-  const positions = target.cards.length + (listId === current.listId ? 0 : 1)
-
-  const changeList = (id: number) => {
-    setListId(id)
-    const list = board.lists.find((l) => l.id === id)!
-    setPosition(id === current.listId ? current.index : list.cards.length)
-  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (saving) return
+    const trimmedDescription = description.trim()
+    if ([...trimmedDescription].length > MAX_DESCRIPTION_LENGTH) {
+      setError(`メモは${MAX_DESCRIPTION_LENGTH}文字以内で入力してください`)
+      return
+    }
     setError(null)
     setSaving(true)
     try {
       await onSave({
         listId,
-        position,
+        description: trimmedDescription === '' ? null : trimmedDescription,
         priority: priority === '' ? null : Number(priority),
         dueDate: dueDate === '' ? null : dueDate,
       })
@@ -65,7 +61,7 @@ export default function EditCard({ board, cardId, onSave, onClose }: Props) {
         <p className="modal-card-title">{current.card.title}</p>
         <label className="field">
           ステータス
-          <select value={listId} disabled={saving} onChange={(e) => changeList(Number(e.target.value))}>
+          <select value={listId} disabled={saving} onChange={(e) => setListId(Number(e.target.value))}>
             {board.lists.map((list) => (
               <option key={list.id} value={list.id}>
                 {list.name}
@@ -74,14 +70,14 @@ export default function EditCard({ board, cardId, onSave, onClose }: Props) {
           </select>
         </label>
         <label className="field">
-          順番
-          <select value={position} disabled={saving} onChange={(e) => setPosition(Number(e.target.value))}>
-            {Array.from({ length: positions }, (_, index) => (
-              <option key={index} value={index}>
-                上から{index + 1}番目
-              </option>
-            ))}
-          </select>
+          メモ
+          <textarea
+            rows={4}
+            placeholder="内容のメモ(任意)"
+            value={description}
+            readOnly={saving}
+            onChange={(e) => setDescription(e.target.value)}
+          />
         </label>
         <label className="field">
           優先度
