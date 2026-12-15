@@ -1,3 +1,5 @@
+import { useDroppable } from '@dnd-kit/core'
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useEffect, useRef, useState } from 'react'
 import type { BoardList } from '../types'
 import AddCard from './AddCard'
@@ -5,10 +7,14 @@ import CardView from './Card'
 
 type Props = {
   list: BoardList
+  dragDisabled: boolean
   onAddCard: (listId: number, title: string) => Promise<void>
+  onOpenCard: (cardId: number) => void
 }
 
-export default function List({ list, onAddCard }: Props) {
+export default function List({ list, dragDisabled, onAddCard, onOpenCard }: Props) {
+  // カードがないリストや、カードの下の空きにも落とせるようにする
+  const { setNodeRef } = useDroppable({ id: `list-${list.id}`, data: { type: 'list', listId: list.id } })
   const cardsRef = useRef<HTMLUListElement>(null)
   const [addedCount, setAddedCount] = useState(0)
 
@@ -24,17 +30,19 @@ export default function List({ list, onAddCard }: Props) {
   }
 
   return (
-    <section className="list" aria-label={list.name}>
+    <section ref={setNodeRef} className="list" aria-label={list.name}>
       <h2 className="list-title">
         {list.name}
         <span className="count">({list.cards.length})</span>
       </h2>
-      <ul className="cards" ref={cardsRef}>
-        {list.cards.map((card) => (
-          <CardView key={card.id} card={card} />
-        ))}
-      </ul>
-      <AddCard onAdd={add} />
+      <SortableContext items={list.cards.map((card) => `card-${card.id}`)} strategy={verticalListSortingStrategy}>
+        <ul className="cards" ref={cardsRef}>
+          {list.cards.map((card) => (
+            <CardView key={card.id} card={card} dragDisabled={dragDisabled} onOpen={onOpenCard} />
+          ))}
+        </ul>
+      </SortableContext>
+      <AddCard listName={list.name} onAdd={add} />
     </section>
   )
 }

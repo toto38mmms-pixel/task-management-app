@@ -12,6 +12,8 @@ public interface CardRepository extends JpaRepository<Card, Long>, JpaSpecificat
     /** ボード内の全カードを position 順で返す(リストごとの振り分けは呼び出し側) */
     List<Card> findByListBoardIdOrderByPositionAscIdAsc(Long boardId);
 
+    List<Card> findByListIdOrderByPositionAscIdAsc(Long listId);
+
     long countByListId(Long listId);
 
     long countByListBoardId(Long boardId);

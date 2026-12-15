@@ -38,6 +38,7 @@ const open = (name?: string) => fireEvent.click(list(name).getByRole('button', {
 const input = () => screen.getByLabelText('カードのタイトル')
 const type = (title: string) => fireEvent.change(input(), { target: { value: title } })
 const add = () => fireEvent.click(screen.getByRole('button', { name: '追加' }))
+const dialog = () => screen.queryByRole('dialog')
 
 describe('カード追加', () => {
   it('入力したタイトルを送り、保存されたカードをリストの末尾に表示する', async () => {
@@ -51,8 +52,16 @@ describe('カード追加', () => {
     expect(posts()).toHaveLength(1)
     expect(posts()[0][1]?.method).toBe('POST')
     expect(JSON.parse(posts()[0][1]?.body as string)).toEqual({ listId: 1, title: '牛乳を買う' })
-    // 続けて追加できるように、空の入力欄が残る
-    expect(input()).toHaveValue('')
+    // 追加できたらモーダルを閉じて、ボードを見せる
+    expect(dialog()).not.toBeInTheDocument()
+  })
+
+  it('押すと、追加先のリスト名が付いた登録モーダルが開く', async () => {
+    await renderApp(async () => json({}, 201))
+
+    expect(dialog()).not.toBeInTheDocument()
+    open('進行中')
+    expect(dialog()).toHaveAccessibleName('カードを追加(進行中)')
   })
 
   it('空と101文字以上は送らず、エラーを表示する', async () => {
@@ -107,18 +116,22 @@ describe('カード追加', () => {
     await waitFor(() => expect(titles()).toEqual(['設計', '牛乳を買う']))
   })
 
-  it('✕ と Esc で閉じ、入力は残さない', async () => {
+  it('✕・キャンセル・Esc で閉じ、入力は残さない', async () => {
     await renderApp(async () => json({}, 201))
+    const closers = [
+      () => fireEvent.click(screen.getByRole('button', { name: '閉じる' })),
+      () => fireEvent.click(screen.getByRole('button', { name: 'キャンセル' })),
+      // Esc を押すと、ブラウザは dialog に cancel を送る
+      () => fireEvent(dialog()!, new Event('cancel', { cancelable: true })),
+    ]
 
-    open()
-    type('やめる')
-    fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
-    expect(screen.queryByLabelText('カードのタイトル')).not.toBeInTheDocument()
-
-    open()
-    expect(input()).toHaveValue('')
-    fireEvent.keyDown(input(), { key: 'Escape' })
-    expect(screen.queryByLabelText('カードのタイトル')).not.toBeInTheDocument()
+    for (const close of closers) {
+      open()
+      expect(input()).toHaveValue('')
+      type('やめる')
+      close()
+      expect(dialog()).not.toBeInTheDocument()
+    }
   })
 
   it('検索中に追加したカードも表示し、クリア後も残る', async () => {
@@ -126,7 +139,7 @@ describe('カード追加', () => {
 
     fireEvent.change(screen.getByLabelText('キーワード'), { target: { value: 'なし' } })
     fireEvent.click(screen.getByRole('button', { name: '検索' }))
-    await screen.findByRole('status')
+    await screen.findByText(/一致するカードはありません/)
     open('進行中')
     type('新しいカード')
     add()

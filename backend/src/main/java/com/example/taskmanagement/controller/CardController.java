@@ -1,13 +1,17 @@
 package com.example.taskmanagement.controller;
 
+import com.example.taskmanagement.dto.BoardResponse;
 import com.example.taskmanagement.dto.CardCreateRequest;
+import com.example.taskmanagement.dto.CardMoveRequest;
 import com.example.taskmanagement.dto.CardResponse;
+import com.example.taskmanagement.dto.CardUpdateRequest;
 import com.example.taskmanagement.service.BoardService;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -28,6 +32,18 @@ public class CardController {
     @ResponseStatus(HttpStatus.CREATED)
     public CardResponse createCard(@RequestBody CardCreateRequest request) {
         return service.createCard(request);
+    }
+
+    /** 移動も指定できるので、更新後のボード全体を返す */
+    @PutMapping("/{id}")
+    public BoardResponse updateCard(@PathVariable Long id, @RequestBody CardUpdateRequest request) {
+        return service.updateCard(id, request);
+    }
+
+    /** 移動で他のカードの順番も変わるので、移動後のボード全体を返す */
+    @PutMapping("/{id}/move")
+    public BoardResponse moveCard(@PathVariable Long id, @RequestBody CardMoveRequest request) {
+        return service.moveCard(id, request);
     }
 
     @GetMapping("/search")

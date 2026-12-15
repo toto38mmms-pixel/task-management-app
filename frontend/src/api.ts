@@ -29,15 +29,15 @@ export function searchCards(condition: SearchCondition, signal?: AbortSignal): P
   return getJson<Card[]>(`/api/cards/search?${params}`, signal)
 }
 
-/** カードを追加し、DB に保存されたカードを返す。失敗したら、画面に表示できる文のエラーを投げる */
-export async function createCard(listId: number, title: string): Promise<Card> {
+/** 保存する API を呼ぶ。失敗したら、画面に表示できる文のエラーを投げる */
+async function save<T>(method: 'POST' | 'PUT', url: string, body: unknown): Promise<T> {
   const failure = '保存に失敗しました。再読み込みして確認してください。'
   let response: Response
   try {
-    response = await fetch('/api/cards', {
-      method: 'POST',
+    response = await fetch(url, {
+      method,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ listId, title }),
+      body: JSON.stringify(body),
     })
   } catch {
     throw new Error(failure)
@@ -47,5 +47,31 @@ export async function createCard(listId: number, title: string): Promise<Card> {
     const problem = response.status < 500 ? await response.json().catch(() => null) : null
     throw new Error(problem?.detail ?? failure)
   }
-  return (await response.json()) as Card
+  return (await response.json()) as T
+}
+
+/** カードを追加し、DB に保存されたカードを返す */
+export function createCard(listId: number, title: string): Promise<Card> {
+  return save<Card>('POST', '/api/cards', { listId, title })
+}
+
+export type CardUpdate = {
+  priority: number | null
+  dueDate: string | null
+  /** 移動するときだけ指定する */
+  listId?: number
+  position?: number
+}
+
+/**
+ * 優先度と期限を置き換え(null は未設定)、指定があれば移動もする。サーバーは全部まとめて保存するか、
+ * 何も保存しないかのどちらか。更新後のボード全体を返す
+ */
+export function updateCard(id: number, changes: CardUpdate): Promise<Board> {
+  return save<Board>('PUT', `/api/cards/${id}`, changes)
+}
+
+/** カードを指定のリストの position 番目へ移し、移動後のボード全体を返す */
+export function moveCard(id: number, listId: number, position: number): Promise<Board> {
+  return save<Board>('PUT', `/api/cards/${id}/move`, { listId, position })
 }

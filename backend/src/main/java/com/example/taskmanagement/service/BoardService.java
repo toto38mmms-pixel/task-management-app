@@ -3,7 +3,9 @@ package com.example.taskmanagement.service;
 import com.example.taskmanagement.dto.BoardResponse;
 import com.example.taskmanagement.dto.BoardResponse.ListResponse;
 import com.example.taskmanagement.dto.CardCreateRequest;
+import com.example.taskmanagement.dto.CardMoveRequest;
 import com.example.taskmanagement.dto.CardResponse;
+import com.example.taskmanagement.dto.CardUpdateRequest;
 import com.example.taskmanagement.entity.Board;
 import com.example.taskmanagement.entity.BoardList;
 import com.example.taskmanagement.entity.Card;
@@ -11,6 +13,7 @@ import com.example.taskmanagement.repository.BoardListRepository;
 import com.example.taskmanagement.repository.BoardRepository;
 import com.example.taskmanagement.repository.CardRepository;
 import jakarta.persistence.criteria.Predicate;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -23,7 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** ボード・カードの読み取りと追加 */
+/** ボード・カードの読み取り、追加、更新、移動 */
 @Service
 @Transactional(readOnly = true)
 public class BoardService {
@@ -68,9 +71,91 @@ public class BoardService {
 
     /** カードを ID 指定で1件返す。なければ 404 */
     public CardResponse getCard(Long id) {
-        Card card = cards.findById(id)
+        return CardResponse.from(findCard(id));
+    }
+
+    /**
+     * 優先度と期限を置き換え、listId の指定があれば移動もする。期限を消したときは、完了チェックも外す。
+     * 1つのトランザクションなので、途中で失敗したら何も保存されない。
+     */
+    @Transactional
+    public BoardResponse updateCard(Long id, CardUpdateRequest request) {
+        Short priority = request.priority();
+        if (priority != null && (priority < 1 || priority > 3)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "priority は 1〜3 で指定してください");
+        }
+        LocalDate dueDate = request.dueDate();
+        if (dueDate != null && (dueDate.getYear() < 1 || dueDate.getYear() > 9999)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "期限の年は 1〜9999 で指定してください");
+        }
+        if (request.listId() == null && request.position() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "listId を指定してください");
+        }
+        Card card = findCard(id);
+        card.setPriority(priority);
+        card.setDueDate(dueDate);
+        if (dueDate == null) {
+            card.setDueComplete(false);
+        }
+        if (request.listId() != null) {
+            move(card, request.listId(), request.position());
+        }
+        return getBoard();
+    }
+
+    /** カードを指定のリストの指定の位置へ移す */
+    @Transactional
+    public BoardResponse moveCard(Long id, CardMoveRequest request) {
+        if (request.listId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "listId を指定してください");
+        }
+        move(findCard(id), request.listId(), request.position());
+        return getBoard();
+    }
+
+    /** 移動して、移動元と移動先の順番を 0 から振り直す(呼び出し側のトランザクションの中で実行する) */
+    private void move(Card card, Long listId, Integer position) {
+        if (position != null && position < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "position は 0 以上で指定してください");
+        }
+        Long id = card.getId();
+        BoardList source = card.getList();
+        BoardList destination = lists.findById(listId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "リストが見つかりません"));
+        boolean sameList = destination.getId().equals(source.getId());
+        List<Card> destinationCards = cardsExcept(destination.getId(), id);
+        if (!sameList && destinationCards.size() >= MAX_CARDS_PER_LIST) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "1つのリストに追加できるカードは100枚までです");
+        }
+
+        // 末尾より大きい位置は末尾にする
+        int index = position == null
+                ? destinationCards.size()
+                : Math.min(position, destinationCards.size());
+        destinationCards.add(index, card);
+        card.setList(destination);
+        renumber(destinationCards);
+        if (!sameList) {
+            renumber(cardsExcept(source.getId(), id));
+        }
+    }
+
+    private Card findCard(Long id) {
+        return cards.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "カードが見つかりません"));
-        return CardResponse.from(card);
+    }
+
+    /** リスト内のカードを順番どおりに返す(指定のカードは除く) */
+    private List<Card> cardsExcept(Long listId, Long cardId) {
+        return cards.findByListIdOrderByPositionAscIdAsc(listId).stream()
+                .filter(card -> !card.getId().equals(cardId))
+                .collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    private static void renumber(List<Card> ordered) {
+        for (int i = 0; i < ordered.size(); i++) {
+            ordered.get(i).setPosition(i);
+        }
     }
 
     /** 指定されたリストの末尾にカードを追加する */
