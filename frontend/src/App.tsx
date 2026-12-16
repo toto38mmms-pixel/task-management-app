@@ -48,14 +48,28 @@ export default function App() {
     showResults(null)
   }
 
+  // 保存に失敗しても、DB には保存されていることがある(応答だけ届かなかった場合)ので、ボードを取り直して合わせる。
+  // 取り直せなければ画面はそのままにして null を返す
+  const reloadBoard = async () => {
+    const latest = await fetchBoard().catch(() => null)
+    if (latest !== null) setBoard(latest)
+    return latest
+  }
+
   // 保存に成功してから画面に足す(失敗したときに画面と DB がずれないように)
   const addCard = async (input: NewCard) => {
-    const card = await createCard(input)
+    let card: Card
+    try {
+      card = await createCard(input)
+    } catch (e) {
+      await reloadBoard()
+      throw e
+    }
     setBoard((current) => current && boardWithAddedCard(current, card))
     setAdded((current) => [...current, card])
   }
 
-  // 先に画面を動かし、保存に失敗したら元の位置に戻す
+  // 先に画面を動かし、保存に失敗したら DB の並びに合わせる(取り直せなければ元の位置に戻す)
   const moveByDrag = async (cardId: number, listId: number, position: number) => {
     const from = board && locateCard(board, cardId)
     if (!from) return
@@ -66,14 +80,16 @@ export default function App() {
       // DB に保存された並びを、そのまま画面に反映する
       setBoard(await moveCard(cardId, listId, position))
     } catch (e) {
-      setBoard((current) => current && boardWithMovedCard(current, cardId, from.listId, from.index))
+      if ((await reloadBoard()) === null) {
+        setBoard((current) => current && boardWithMovedCard(current, cardId, from.listId, from.index))
+      }
       setMoveError((e as Error).message)
     } finally {
       setMoving(false)
     }
   }
 
-  // 更新モーダルの保存。まとめて保存できてから画面に反映する(失敗したら画面は保存前のまま)
+  // 更新モーダルの保存。まとめて保存できてから画面に反映する(失敗したら DB の内容に合わせ、入力は残す)
   const saveCard = async (cardId: number, changes: CardChanges) => {
     const before = board && locateCard(board, cardId)
     if (!before) return
@@ -88,7 +104,14 @@ export default function App() {
       priority !== card.priority ||
       dueDate !== card.dueDate
     ) {
-      setBoard(await updateCard(cardId, { title, description, priority, dueDate, ...(moved && { listId }) }))
+      try {
+        setBoard(await updateCard(cardId, { title, description, priority, dueDate, ...(moved && { listId }) }))
+      } catch (e) {
+        const latest = await reloadBoard()
+        if (latest === null || locateCard(latest, cardId) !== null) throw e
+        // カードがもう DB にないので、モーダルを閉じて理由をボードの上に出す
+        setMoveError((e as Error).message)
+      }
     }
     setEditingId(null)
   }
