@@ -5,6 +5,7 @@ import type { NewCard } from '../api'
 import type { BoardList } from '../types'
 import AddCard from './AddCard'
 import CardView from './Card'
+import ListMenu from './ListMenu'
 
 type Props = {
   list: BoardList
@@ -13,9 +14,13 @@ type Props = {
   dragDisabled: boolean
   onAddCard: (input: NewCard) => Promise<void>
   onOpenCard: (cardId: number) => void
+  cardCount: number
+  onRename: (listId: number, name: string) => Promise<void>
+  onDelete: (listId: number) => Promise<void>
 }
 
-export default function List({ list, lists, dragDisabled, onAddCard, onOpenCard }: Props) {
+export default function List(props: Props) {
+  const { list, lists, dragDisabled, onAddCard, onOpenCard, cardCount, onRename, onDelete } = props
   // カードがないリストや、カードの下の空きにも落とせるようにする
   const { setNodeRef } = useDroppable({ id: `list-${list.id}`, data: { type: 'list', listId: list.id } })
   const cardsRef = useRef<HTMLUListElement>(null)
@@ -35,10 +40,18 @@ export default function List({ list, lists, dragDisabled, onAddCard, onOpenCard 
 
   return (
     <section ref={setNodeRef} className="list" aria-label={list.name}>
-      <h2 className="list-title">
-        {list.name}
-        <span className="count">({list.cards.length})</span>
-      </h2>
+      <div className="list-head">
+        <h2 className="list-title">
+          {list.name}
+          <span className="count">({list.cards.length})</span>
+        </h2>
+        <ListMenu
+          name={list.name}
+          cardCount={cardCount}
+          onRename={(name) => onRename(list.id, name)}
+          onDelete={() => onDelete(list.id)}
+        />
+      </div>
       <SortableContext items={list.cards.map((card) => `card-${card.id}`)} strategy={verticalListSortingStrategy}>
         <ul className="cards" ref={cardsRef}>
           {list.cards.map((card) => (

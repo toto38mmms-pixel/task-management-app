@@ -18,6 +18,7 @@ import { useState } from 'react'
 import type { NewCard } from '../api'
 import { boardWithMovedCard, locateCard } from '../board'
 import type { Board } from '../types'
+import AddList from './AddList'
 import { CardBody } from './Card'
 import List from './List'
 
@@ -43,13 +44,28 @@ const screenReaderInstructions = {
 
 type Props = {
   board: Board
+  /** リストごとの、実際のカードの枚数(board は検索で絞り込んだものなので別に渡す) */
+  cardCounts: Map<number, number>
+  onAddList: (name: string) => Promise<void>
+  onRenameList: (listId: number, name: string) => Promise<void>
+  onDeleteList: (listId: number) => Promise<void>
   dragDisabled: boolean
   onAddCard: (input: NewCard) => Promise<void>
   onOpenCard: (cardId: number) => void
   onMoveCard: (cardId: number, listId: number, position: number) => void
 }
 
-export default function BoardView({ board, dragDisabled, onAddCard, onOpenCard, onMoveCard }: Props) {
+export default function BoardView({
+  board,
+  cardCounts,
+  onAddList,
+  onRenameList,
+  onDeleteList,
+  dragDisabled,
+  onAddCard,
+  onOpenCard,
+  onMoveCard,
+}: Props) {
   // ドラッグ中だけの並び(落とせる場所を見せる)
   const [preview, setPreview] = useState<Board | null>(null)
   const [activeId, setActiveId] = useState<number | null>(null)
@@ -129,8 +145,12 @@ export default function BoardView({ board, dragDisabled, onAddCard, onOpenCard, 
             dragDisabled={dragDisabled}
             onAddCard={onAddCard}
             onOpenCard={onOpenCard}
+            cardCount={cardCounts.get(list.id) ?? 0}
+            onRename={onRenameList}
+            onDelete={onDeleteList}
           />
         ))}
+        <AddList onAdd={onAddList} />
       </main>
       <DragOverlay>
         {active !== null && (

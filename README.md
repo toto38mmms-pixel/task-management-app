@@ -3,7 +3,7 @@
 Trello風タスク管理アプリ(スクール課題)。
 タスクを「カード」として作り、「リスト(列)」で進捗を管理する、1人用のローカル Web アプリです。
 
-## 実装状況(2026-12-15 時点)
+## 実装状況(2026-12-16 時点)
 
 | 機能 | 状況 |
 |---|---|
@@ -16,7 +16,8 @@ Trello風タスク管理アプリ(スクール課題)。
 | カードの削除(更新モーダルの「削除」から。確認ダイアログあり。DB から物理削除) | 実装済み |
 | データ保持と保存失敗時の動作確認 | 未対応([#6](https://github.com/toto38mmms-pixel/task-management-app/issues/6)) |
 | メモ、期限の完了チェックと期限切れ表示、優先度順・期限順の並べ替え | 未実装([#7](https://github.com/toto38mmms-pixel/task-management-app/issues/7)) |
-| リストの追加・名前変更・削除 | 未実装([#8](https://github.com/toto38mmms-pixel/task-management-app/issues/8)) |
+| リストの追加・名前変更・削除(右端の「+ リストを追加」と、各リストの「⋯」メニュー。削除は確認ダイアログあり) | 実装済み |
+| 「編集」ボタン経由のカード編集と、カード右上のゴミ箱アイコン | 未実装([#38](https://github.com/toto38mmms-pixel/task-management-app/issues/38)) |
 
 ## 技術構成
 
@@ -111,7 +112,7 @@ cd frontend && npm run lint    # 静的チェック
 
 ## API
 
-現在は読み取り・検索・カードの追加・更新・移動・削除ができます。
+現在は読み取り・検索と、カードの追加・更新・移動・削除、リストの追加・名前変更・削除ができます。
 
 | メソッドとパス | 内容 |
 |---|---|
@@ -122,6 +123,9 @@ cd frontend && npm run lint    # 静的チェック
 | `PUT /api/cards/{id}` | 優先度と期限の更新。`listId` と `position` を指定すると移動もまとめて保存 |
 | `PUT /api/cards/{id}/move` | カードの移動。本文(JSON)に `listId` と `position` を指定 |
 | `DELETE /api/cards/{id}` | カードの削除(物理削除)。削除後のボード全体を返す |
+| `POST /api/lists` | リストの追加。本文(JSON)に `name` を指定 |
+| `PUT /api/lists/{id}` | リスト名の変更。本文(JSON)に `name` を指定 |
+| `DELETE /api/lists/{id}` | リストと中のカードの削除 |
 
 ```bash
 curl -G http://127.0.0.1:8080/api/cards/search --data-urlencode "keyword=設計"
