@@ -99,3 +99,16 @@ export function moveCard(id: number, listId: number, position: number): Promise<
 export function deleteCard(id: number): Promise<Board> {
   return save<Board>('DELETE', `/api/cards/${id}`, undefined, '削除に失敗しました。再読み込みして確認してください。')
 }
+
+/** リストの追加・名前変更・削除。どれも保存後のボード全体を返す */
+export function createList(name: string): Promise<Board> {
+  return save<Board>('POST', '/api/lists', { name })
+}
+
+export function renameList(id: number, name: string): Promise<Board> {
+  return save<Board>('PUT', `/api/lists/${id}`, { name })
+}
+
+export function deleteList(id: number): Promise<Board> {
+  return save<Board>('DELETE', `/api/lists/${id}`, undefined, '削除に失敗しました。再読み込みして確認してください。')
+}

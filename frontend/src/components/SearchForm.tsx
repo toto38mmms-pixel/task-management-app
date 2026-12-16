@@ -17,9 +17,12 @@ export default function SearchForm({ lists, onSearch, onClear }: Props) {
   const change = (name: keyof SearchCondition, value: string) =>
     setCondition((current) => ({ ...current, [name]: value }))
 
+  // 選んでいたリストが削除されたら「すべて」に戻す
+  const listId = lists.some((list) => String(list.id) === condition.listId) ? condition.listId : ''
+
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    onSearch(condition)
+    onSearch({ ...condition, listId })
   }
 
   const clear = () => {
@@ -50,7 +53,7 @@ export default function SearchForm({ lists, onSearch, onClear }: Props) {
       </label>
       <label>
         リスト
-        <select value={condition.listId} onChange={(e) => change('listId', e.target.value)}>
+        <select value={listId} onChange={(e) => change('listId', e.target.value)}>
           <option value="">すべて</option>
           {lists.map((list) => (
             <option key={list.id} value={list.id}>

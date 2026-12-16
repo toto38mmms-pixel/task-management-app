@@ -1,5 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { createCard, deleteCard, fetchBoard, moveCard, searchCards, updateCard, type NewCard, type SearchCondition } from './api'
+import {
+  createCard,
+  createList,
+  deleteCard,
+  deleteList,
+  fetchBoard,
+  moveCard,
+  renameList,
+  searchCards,
+  updateCard,
+  type NewCard,
+  type SearchCondition,
+} from './api'
 import { boardWithAddedCard, boardWithMovedCard, boardWithOnly, locateCard } from './board'
 import BoardView from './components/Board'
 import EditCard, { type CardChanges } from './components/EditCard'
@@ -129,11 +141,52 @@ export default function App() {
       next = latest
     }
     setBoard(next)
-    // 検索結果の件数からも除く
-    const others = (card: Card) => card.id !== cardId
+    forgetCards([cardId])
+    setEditingId(null)
+  }
+
+  // 削除したカードを、検索結果の件数からも除く
+  const forgetCards = (cardIds: number[]) => {
+    const others = (card: Card) => !cardIds.includes(card.id)
     setResults((current) => current && current.filter(others))
     setAdded((current) => current.filter(others))
-    setEditingId(null)
+  }
+
+  const addList = async (name: string) => {
+    setMoveError(null)
+    try {
+      setBoard(await createList(name))
+    } catch (e) {
+      await reloadBoard()
+      throw e
+    }
+  }
+
+  const changeListName = async (listId: number, name: string) => {
+    setMoveError(null)
+    try {
+      setBoard(await renameList(listId, name))
+    } catch (e) {
+      const latest = await reloadBoard()
+      if (latest === null || latest.lists.some((list) => list.id === listId)) throw e
+      // リストがもう DB にないので、理由をボードの上に出す
+      setMoveError((e as Error).message)
+    }
+  }
+
+  const removeList = async (listId: number) => {
+    setMoveError(null)
+    const cardIds = board?.lists.find((list) => list.id === listId)?.cards.map((card) => card.id) ?? []
+    let next: Board
+    try {
+      next = await deleteList(listId)
+    } catch (e) {
+      const latest = await reloadBoard()
+      if (latest === null || latest.lists.some((list) => list.id === listId)) throw e
+      next = latest
+    }
+    setBoard(next)
+    forgetCards(cardIds)
   }
 
   const search = (condition: SearchCondition) => {
@@ -190,6 +243,11 @@ export default function App() {
           )}
           <BoardView
             board={shownBoard(board)}
+            // 削除の確認には、検索で隠れているカードも数える
+            cardCounts={new Map(board.lists.map((list) => [list.id, list.cards.length]))}
+            onAddList={addList}
+            onRenameList={changeListName}
+            onDeleteList={removeList}
             // 検索中は一部のカードしか見えないので、順番を決められない
             dragDisabled={results !== null || moving}
             onAddCard={addCard}
