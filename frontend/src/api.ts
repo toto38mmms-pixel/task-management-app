@@ -50,7 +50,12 @@ async function save<T>(
     const problem = response.status < 500 ? await response.json().catch(() => null) : null
     throw new Error(problem?.detail ?? failure)
   }
-  return (await response.json()) as T
+  try {
+    return (await response.json()) as T
+  } catch {
+    // 応答が途中で切れた場合など
+    throw new Error(failure)
+  }
 }
 
 /** 追加するカードの内容 */
