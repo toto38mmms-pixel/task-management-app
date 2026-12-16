@@ -51,7 +51,13 @@ const titles = (name: string) =>
   within(screen.getByRole('region', { name }))
     .queryAllByRole('listitem')
     .map((item) => item.firstChild?.firstChild?.textContent)
-const openCard = (title: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${title}`) }))
+const viewCard = (title: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${title}`) }))
+const edit = () => fireEvent.click(screen.getByRole('button', { name: '編集' }))
+/** カードを開いて、編集の画面にする */
+const openCard = (title: string) => {
+  viewCard(title)
+  edit()
+}
 const dialog = () => screen.queryByRole('dialog')
 const field = (label: string) => within(dialog()!).getByLabelText(label)
 const choose = (label: string, value: string) => fireEvent.change(field(label), { target: { value } })
@@ -84,7 +90,23 @@ describe('カードの更新', () => {
     expect(puts()).toHaveLength(0)
   })
 
-  it('カードをクリックすると、今の内容が入った更新モーダルが開く', async () => {
+  it('カードをクリックすると内容の確認だけができ、「編集」を押すまで変更できない', async () => {
+    await renderApp()
+
+    viewCard('買い物')
+
+    expect(dialog()).toHaveAccessibleName('カードの内容')
+    expect(within(dialog()!).getByText('買い物')).toBeInTheDocument()
+    expect(within(dialog()!).getByText('未着手')).toBeInTheDocument()
+    expect(within(dialog()!).queryByRole('textbox')).not.toBeInTheDocument()
+    expect(within(dialog()!).queryByRole('combobox')).not.toBeInTheDocument()
+    expect(within(dialog()!).queryByRole('button', { name: '保存' })).not.toBeInTheDocument()
+
+    edit()
+    expect(dialog()).toHaveAccessibleName('カードを更新')
+  })
+
+  it('「編集」を押すと、今の内容が入った更新モーダルになる', async () => {
     await renderApp()
 
     openCard('買い物')

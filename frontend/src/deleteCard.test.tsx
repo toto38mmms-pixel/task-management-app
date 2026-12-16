@@ -53,6 +53,7 @@ describe('カードの削除', () => {
     const deletes = await renderApp()
 
     openCard()
+    click('編集')
     fireEvent.change(screen.getByLabelText('メモ'), { target: { value: '書きかけ' } })
     click('削除')
     confirmClick('キャンセル')
@@ -99,5 +100,30 @@ describe('カードの削除', () => {
     confirmClick('削除する')
 
     expect(await screen.findByText('検索結果: 1件')).toBeInTheDocument()
+  })
+
+  it('ゴミ箱アイコンは、カードを開かずに確認を出し、「削除する」で削除する', async () => {
+    const deletes = await renderApp()
+
+    click('「設計」を削除')
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(confirm()).toHaveTextContent('「設計」を削除します')
+    expect(deletes()).toEqual([])
+    confirmClick('削除する')
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(deletes()).toEqual(['/api/cards/1'])
+    expect(screen.queryByText('設計')).not.toBeInTheDocument()
+  })
+
+  it('ゴミ箱アイコンの確認でキャンセルすると、何も削除しない', async () => {
+    const deletes = await renderApp()
+
+    click('「設計」を削除')
+    confirmClick('キャンセル')
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(deletes()).toEqual([])
+    expect(screen.getByRole('button', { name: '設計' })).toBeInTheDocument()
   })
 })

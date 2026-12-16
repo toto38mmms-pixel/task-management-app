@@ -1,9 +1,7 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { KeyboardEvent } from 'react'
-import type { Card } from '../types'
-
-const PRIORITY: Record<number, string> = { 1: '高', 2: '中', 3: '低' }
+import { PRIORITY, type Card } from '../types'
 
 /** "2026-12-05" を "12/5" にする */
 const formatDate = (date: string) => {
@@ -33,10 +31,11 @@ type Props = {
   card: Card
   dragDisabled: boolean
   onOpen: (cardId: number) => void
+  onDelete: (cardId: number) => void
 }
 
-/** ドラッグで動かせて、クリック(または Enter)で更新モーダルを開くカード */
-export default function CardView({ card, dragDisabled, onOpen }: Props) {
+/** ドラッグで動かせて、クリック(または Enter)で内容を開くカード。右上のゴミ箱から削除もできる */
+export default function CardView({ card, dragDisabled, onOpen, onDelete }: Props) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: `card-${card.id}`,
     data: { type: 'card', cardId: card.id, listId: card.listId },
@@ -70,6 +69,10 @@ export default function CardView({ card, dragDisabled, onOpen }: Props) {
       >
         <CardBody card={card} />
       </div>
+      {/* カードの外に置く(押してもカードが開かず、ドラッグも始まらないように) */}
+      <button type="button" className="card-trash" aria-label={`「${card.title}」を削除`} onClick={() => onDelete(card.id)}>
+        🗑
+      </button>
     </li>
   )
 }

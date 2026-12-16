@@ -14,13 +14,14 @@ type Props = {
   dragDisabled: boolean
   onAddCard: (input: NewCard) => Promise<void>
   onOpenCard: (cardId: number) => void
+  onDeleteCard: (cardId: number) => void
   cardCount: number
   onRename: (listId: number, name: string) => Promise<void>
   onDelete: (listId: number) => Promise<void>
 }
 
 export default function List(props: Props) {
-  const { list, lists, dragDisabled, onAddCard, onOpenCard, cardCount, onRename, onDelete } = props
+  const { list, lists, dragDisabled, onAddCard, onOpenCard, onDeleteCard, cardCount, onRename, onDelete } = props
   // カードがないリストや、カードの下の空きにも落とせるようにする
   const { setNodeRef } = useDroppable({ id: `list-${list.id}`, data: { type: 'list', listId: list.id } })
   const cardsRef = useRef<HTMLUListElement>(null)
@@ -55,7 +56,7 @@ export default function List(props: Props) {
       <SortableContext items={list.cards.map((card) => `card-${card.id}`)} strategy={verticalListSortingStrategy}>
         <ul className="cards" ref={cardsRef}>
           {list.cards.map((card) => (
-            <CardView key={card.id} card={card} dragDisabled={dragDisabled} onOpen={onOpenCard} />
+            <CardView key={card.id} card={card} dragDisabled={dragDisabled} onOpen={onOpenCard} onDelete={onDeleteCard} />
           ))}
         </ul>
       </SortableContext>

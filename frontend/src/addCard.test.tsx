@@ -33,7 +33,7 @@ async function renderApp(create: () => Promise<Response>) {
 }
 
 const list = (name = '未着手') => within(screen.getByRole('region', { name }))
-const titles = (name?: string) => list(name).queryAllByRole('listitem').map((item) => item.textContent)
+const titles = (name?: string) => list(name).queryAllByRole('listitem').map((item) => item.firstChild?.textContent)
 const open = (name?: string) => fireEvent.click(list(name).getByRole('button', { name: '+ カード追加' }))
 const input = () => screen.getByLabelText('カードのタイトル')
 const type = (title: string) => fireEvent.change(input(), { target: { value: title } })

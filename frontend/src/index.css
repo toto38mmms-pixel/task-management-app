@@ -49,6 +49,15 @@ p.message[role="status"], p.message[role="alert"] { margin: 10px 0 0; }
 .icon-btn { background: none; border: 0; cursor: pointer; font-size: 16px; padding: 2px 8px; border-radius: 4px; color: #555; }
 .btn:disabled { opacity: .6; cursor: default; }
 .card:hover { background: #f7f9fc; }
+.card-slot { position: relative; }
+.card-slot .card > :first-child { padding-right: 24px; }
+.card-trash { position: absolute; top: 4px; right: 4px; border: 0; background: none; cursor: pointer; padding: 2px 4px; border-radius: 4px; font-size: 13px; opacity: .55; }
+.card-trash:hover, .card-trash:focus-visible { background: #fbeae8; opacity: 1; }
+.card-slot.placeholder .card-trash { visibility: hidden; }
+.card-detail { margin: 0 0 12px; font-size: 14px; overflow-wrap: anywhere; }
+.card-detail dt { font-size: 12px; color: #666; }
+.card-detail dd { margin: 2px 0 10px; }
+.card-detail-memo { white-space: pre-wrap; max-height: 40vh; overflow-y: auto; }
 /* ドラッグ中は、落とせる場所を点線で表示する */
 .card-slot.placeholder .card { background: #e4e8ee; box-shadow: none; outline: 2px dashed #8a94a6; outline-offset: -2px; }
 .card-slot.placeholder .card > * { visibility: hidden; }

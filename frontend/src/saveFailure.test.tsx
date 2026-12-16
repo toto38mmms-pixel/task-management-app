@@ -61,6 +61,7 @@ describe('保存の応答を受け取れなかった場合', () => {
     await renderApp(boardOf(card(1, '詳細設計', 0)))
 
     click('設計')
+    click('編集')
     type('詳細設計')
     click('保存')
 
@@ -72,6 +73,7 @@ describe('保存の応答を受け取れなかった場合', () => {
     await renderApp(boardOf(), () => json({ detail: 'カードが見つかりません' }, 404))
 
     click('設計')
+    click('編集')
     type('詳細設計')
     click('保存')
 

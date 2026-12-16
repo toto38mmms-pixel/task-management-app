@@ -14,6 +14,7 @@ import {
 } from './api'
 import { boardWithAddedCard, boardWithMovedCard, boardWithOnly, locateCard } from './board'
 import BoardView from './components/Board'
+import DeleteCardDialog from './components/DeleteCardDialog'
 import EditCard, { type CardChanges } from './components/EditCard'
 import SearchForm from './components/SearchForm'
 import type { Board, Card } from './types'
@@ -27,8 +28,10 @@ export default function App() {
   // 検索中の表示で追加したカード。条件に一致しなくても、追加したことが分かるように表示する
   const [added, setAdded] = useState<Card[]>([])
   const searchController = useRef<AbortController | null>(null)
-  // 更新モーダルで開いているカード
+  // クリックして開いているカード
   const [editingId, setEditingId] = useState<number | null>(null)
+  // ゴミ箱アイコンを押して、削除を確認しているカード
+  const [trashId, setTrashId] = useState<number | null>(null)
   // ドラッグで移動した内容を保存している間
   const [moving, setMoving] = useState(false)
   const [moveError, setMoveError] = useState<string | null>(null)
@@ -143,6 +146,7 @@ export default function App() {
     setBoard(next)
     forgetCards([cardId])
     setEditingId(null)
+    setTrashId(null)
   }
 
   // 削除したカードを、検索結果の件数からも除く
@@ -206,6 +210,8 @@ export default function App() {
       })
   }
 
+  const trashed = board && trashId !== null ? locateCard(board, trashId)?.card : undefined
+
   const shownBoard = (all: Board) => {
     if (results === null) return all
     // 内容はボードのものを使う(検索後の更新や移動も反映される)
@@ -252,6 +258,10 @@ export default function App() {
             dragDisabled={results !== null || moving}
             onAddCard={addCard}
             onOpenCard={setEditingId}
+            onDeleteCard={(cardId) => {
+              setMoveError(null)
+              setTrashId(cardId)
+            }}
             onMoveCard={moveByDrag}
           />
           {editingId !== null && (
@@ -261,6 +271,13 @@ export default function App() {
               onSave={(changes) => saveCard(editingId, changes)}
               onDelete={() => removeCard(editingId)}
               onClose={() => setEditingId(null)}
+            />
+          )}
+          {trashed && (
+            <DeleteCardDialog
+              title={trashed.title}
+              onDelete={() => removeCard(trashed.id)}
+              onCancel={() => setTrashId(null)}
             />
           )}
         </>

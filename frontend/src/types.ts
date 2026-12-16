@@ -23,3 +23,5 @@ export type Board = {
   name: string
   lists: BoardList[]
 }
+
+export const PRIORITY: Record<number, string> = { 1: '高', 2: '中', 3: '低' }
