@@ -30,14 +30,17 @@ export function searchCards(condition: SearchCondition, signal?: AbortSignal): P
 }
 
 /** 保存する API を呼ぶ。失敗したら、画面に表示できる文のエラーを投げる */
-async function save<T>(method: 'POST' | 'PUT', url: string, body: unknown): Promise<T> {
-  const failure = '保存に失敗しました。再読み込みして確認してください。'
+async function save<T>(
+  method: 'POST' | 'PUT' | 'DELETE',
+  url: string,
+  body?: unknown,
+  failure = '保存に失敗しました。再読み込みして確認してください。',
+): Promise<T> {
   let response: Response
   try {
     response = await fetch(url, {
       method,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      ...(body !== undefined && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
     })
   } catch {
     throw new Error(failure)
@@ -85,4 +88,9 @@ export function updateCard(id: number, changes: CardUpdate): Promise<Board> {
 /** カードを指定のリストの position 番目へ移し、移動後のボード全体を返す */
 export function moveCard(id: number, listId: number, position: number): Promise<Board> {
   return save<Board>('PUT', `/api/cards/${id}/move`, { listId, position })
+}
+
+/** カードを DB から削除し、削除後のボード全体を返す */
+export function deleteCard(id: number): Promise<Board> {
+  return save<Board>('DELETE', `/api/cards/${id}`, undefined, '削除に失敗しました。再読み込みして確認してください。')
 }

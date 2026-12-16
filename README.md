@@ -13,7 +13,7 @@ Trello風タスク管理アプリ(スクール課題)。
 | カードの追加(各リストの「+ カード追加」で登録モーダル。リスト・メモ・優先度・期限も指定可) | 実装済み |
 | カードの更新(クリックで更新モーダル。タイトル・ステータス・メモ・優先度・期限。順番はドラッグ&ドロップ) | 実装済み |
 | ドラッグ&ドロップでの並び替え・移動 | 実装済み |
-| カードの削除 | 未実装([#4](https://github.com/toto38mmms-pixel/task-management-app/issues/4)) |
+| カードの削除(更新モーダルの「削除」から。確認ダイアログあり。DB から物理削除) | 実装済み |
 | データ保持と保存失敗時の動作確認 | 未対応([#6](https://github.com/toto38mmms-pixel/task-management-app/issues/6)) |
 | メモ、期限の完了チェックと期限切れ表示、優先度順・期限順の並べ替え | 未実装([#7](https://github.com/toto38mmms-pixel/task-management-app/issues/7)) |
 | リストの追加・名前変更・削除 | 未実装([#8](https://github.com/toto38mmms-pixel/task-management-app/issues/8)) |
@@ -111,7 +111,7 @@ cd frontend && npm run lint    # 静的チェック
 
 ## API
 
-現在は読み取り・検索・カードの追加・更新・移動ができます。
+現在は読み取り・検索・カードの追加・更新・移動・削除ができます。
 
 | メソッドとパス | 内容 |
 |---|---|
@@ -121,6 +121,7 @@ cd frontend && npm run lint    # 静的チェック
 | `POST /api/cards` | カードの追加。本文(JSON)に `listId` と `title` を指定 |
 | `PUT /api/cards/{id}` | 優先度と期限の更新。`listId` と `position` を指定すると移動もまとめて保存 |
 | `PUT /api/cards/{id}/move` | カードの移動。本文(JSON)に `listId` と `position` を指定 |
+| `DELETE /api/cards/{id}` | カードの削除(物理削除)。削除後のボード全体を返す |
 
 ```bash
 curl -G http://127.0.0.1:8080/api/cards/search --data-urlencode "keyword=設計"
