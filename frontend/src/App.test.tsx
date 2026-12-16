@@ -31,7 +31,7 @@ describe('App', () => {
 
     const lists = await screen.findAllByRole('region')
     expect(lists.map((l) => l.getAttribute('aria-label'))).toEqual(['アイデア', 'レビュー待ち'])
-    expect(within(lists[0]).getAllByRole('listitem').map((c) => c.textContent)).toEqual(['一番上', '二番目'])
+    expect(within(lists[0]).getAllByRole('listitem').map((c) => c.firstChild?.textContent)).toEqual(['一番上', '二番目'])
     expect(within(lists[1]).queryAllByRole('listitem')).toHaveLength(0)
     expect(fetchMock).toHaveBeenCalledWith('/api/board', expect.anything())
   })

@@ -39,7 +39,7 @@ const announcements: Announcements = {
   onDragCancel: () => '移動をやめました',
 }
 const screenReaderInstructions = {
-  draggable: 'Enter で更新画面を開きます。スペースで持ち上げ、矢印キーで移動し、スペースで置きます。Esc でやめます。',
+  draggable: 'Enter でカードの内容を開きます。スペースで持ち上げ、矢印キーで移動し、スペースで置きます。Esc でやめます。',
 }
 
 type Props = {
@@ -52,6 +52,7 @@ type Props = {
   dragDisabled: boolean
   onAddCard: (input: NewCard) => Promise<void>
   onOpenCard: (cardId: number) => void
+  onDeleteCard: (cardId: number) => void
   onMoveCard: (cardId: number, listId: number, position: number) => void
 }
 
@@ -64,6 +65,7 @@ export default function BoardView({
   dragDisabled,
   onAddCard,
   onOpenCard,
+  onDeleteCard,
   onMoveCard,
 }: Props) {
   // ドラッグ中だけの並び(落とせる場所を見せる)
@@ -73,11 +75,11 @@ export default function BoardView({
   const active = activeId === null ? null : locateCard(shown, activeId)
 
   const sensors = useSensors(
-    // 少し動かすまではドラッグにしない(クリックで更新モーダルを開くため)
+    // 少し動かすまではドラッグにしない(クリックでカードを開くため)
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
-      // Enter は更新モーダルを開くので、持ち上げるのはスペースだけ
+      // Enter はカードを開くので、持ち上げるのはスペースだけ
       keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space', 'Tab'] },
     }),
   )
@@ -145,6 +147,7 @@ export default function BoardView({
             dragDisabled={dragDisabled}
             onAddCard={onAddCard}
             onOpenCard={onOpenCard}
+            onDeleteCard={onDeleteCard}
             cardCount={cardCounts.get(list.id) ?? 0}
             onRename={onRenameList}
             onDelete={onDeleteList}

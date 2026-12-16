@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { locateCard } from '../board'
-import type { Board } from '../types'
+import { PRIORITY, type Board } from '../types'
 import { ignoreImeEnter } from '../ime'
 import { validate } from '../validation'
+import DeleteCardDialog from './DeleteCardDialog'
 import Modal from './Modal'
 
 /** 更新モーダルで指定する内容 */
@@ -22,10 +23,14 @@ type Props = {
   onClose: () => void
 }
 
-/** カードの更新モーダル(タイトル・ステータス・メモ・優先度・期限)。削除もここから行う */
+/**
+ * カードを開いた画面。最初は内容の確認だけで、「編集」を押すとタイトル・ステータス・メモ・優先度・期限を
+ * 変更できる。削除はどちらからも行える
+ */
 export default function EditCard({ board, cardId, onSave, onDelete, onClose }: Props) {
   // 開いた時点の内容を初期値にする
   const [initial] = useState(() => locateCard(board, cardId)!)
+  const [editing, setEditing] = useState(false)
   const [listId, setListId] = useState(initial.listId)
   const [title, setTitle] = useState(initial.card.title)
   const [description, setDescription] = useState(initial.card.description ?? '')
@@ -35,8 +40,6 @@ export default function EditCard({ board, cardId, onSave, onDelete, onClose }: P
   const [saving, setSaving] = useState(false)
   // 削除の確認ダイアログを開いている間
   const [confirming, setConfirming] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -61,109 +64,108 @@ export default function EditCard({ board, cardId, onSave, onDelete, onClose }: P
     }
   }
 
-  const remove = async () => {
-    setDeleteError(null)
-    setDeleting(true)
-    try {
-      await onDelete()
-    } catch (e) {
-      setDeleteError((e as Error).message)
-      setDeleting(false)
-    }
-  }
-
-  const cancelDelete = () => {
-    setConfirming(false)
-    setDeleteError(null)
-  }
+  const deleteButton = (
+    <button type="button" className="btn danger delete" disabled={saving} onClick={() => setConfirming(true)}>
+      削除
+    </button>
+  )
+  const { card } = initial
 
   return (
     <>
-      <Modal title="カードを更新" busy={saving} onClose={onClose}>
-        <form onSubmit={submit}>
-          <label className="field">
-            タイトル
-            <input
-              type="text"
-              aria-label="カードのタイトル"
-              autoFocus
-              readOnly={saving}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              onKeyDown={ignoreImeEnter}
-            />
-          </label>
-          <label className="field">
-            ステータス
-            <select value={listId} disabled={saving} onChange={(e) => setListId(Number(e.target.value))}>
-              {board.lists.map((list) => (
-                <option key={list.id} value={list.id}>
-                  {list.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            メモ
-            <textarea
-              rows={4}
-              placeholder="内容のメモ(任意)"
-              value={description}
-              readOnly={saving}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </label>
-          <label className="field">
-            優先度
-            <select value={priority} disabled={saving} onChange={(e) => setPriority(e.target.value)}>
-              <option value="">なし</option>
-              <option value="1">高</option>
-              <option value="2">中</option>
-              <option value="3">低</option>
-            </select>
-          </label>
-          <div className="field-row">
+      <Modal title={editing ? 'カードを更新' : 'カードの内容'} busy={saving} onClose={onClose}>
+        {!editing ? (
+          <>
+            <dl className="card-detail">
+              <dt>タイトル</dt>
+              <dd>{card.title}</dd>
+              <dt>ステータス</dt>
+              <dd>{board.lists.find((list) => list.id === initial.listId)?.name}</dd>
+              <dt>メモ</dt>
+              <dd className="card-detail-memo">{card.description ?? 'なし'}</dd>
+              <dt>優先度</dt>
+              <dd>{card.priority === null ? 'なし' : PRIORITY[card.priority]}</dd>
+              <dt>期限</dt>
+              <dd>{card.dueDate === null ? 'なし' : card.dueDate.replaceAll('-', '/')}</dd>
+            </dl>
+            <div className="modal-actions">
+              {deleteButton}
+              <button type="button" className="btn primary" autoFocus onClick={() => setEditing(true)}>編集</button>
+            </div>
+          </>
+        ) : (
+          <form onSubmit={submit}>
             <label className="field">
-              期限
+              タイトル
               <input
-                type="date"
-                max="9999-12-31"
-                value={dueDate}
-                disabled={saving}
-                onChange={(e) => setDueDate(e.target.value)}
+                type="text"
+                aria-label="カードのタイトル"
+                autoFocus
+                readOnly={saving}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                onKeyDown={ignoreImeEnter}
               />
             </label>
-            <button type="button" className="btn" disabled={saving || dueDate === ''} onClick={() => setDueDate('')}>
-              期限を消す
-            </button>
-          </div>
-          {error !== null && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="modal-actions">
-            <button type="button" className="btn danger delete" disabled={saving} onClick={() => setConfirming(true)}>
-              削除
-            </button>
-            <button type="button" className="btn" disabled={saving} onClick={onClose}>キャンセル</button>
-            <button type="submit" className="btn primary" disabled={saving}>保存</button>
-          </div>
-        </form>
+            <label className="field">
+              ステータス
+              <select value={listId} disabled={saving} onChange={(e) => setListId(Number(e.target.value))}>
+                {board.lists.map((list) => (
+                  <option key={list.id} value={list.id}>
+                    {list.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              メモ
+              <textarea
+                rows={4}
+                placeholder="内容のメモ(任意)"
+                value={description}
+                readOnly={saving}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              優先度
+              <select value={priority} disabled={saving} onChange={(e) => setPriority(e.target.value)}>
+                <option value="">なし</option>
+                <option value="1">高</option>
+                <option value="2">中</option>
+                <option value="3">低</option>
+              </select>
+            </label>
+            <div className="field-row">
+              <label className="field">
+                期限
+                <input
+                  type="date"
+                  max="9999-12-31"
+                  value={dueDate}
+                  disabled={saving}
+                  onChange={(e) => setDueDate(e.target.value)}
+                />
+              </label>
+              <button type="button" className="btn" disabled={saving || dueDate === ''} onClick={() => setDueDate('')}>
+                期限を消す
+              </button>
+            </div>
+            {error !== null && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+            <div className="modal-actions">
+              {deleteButton}
+              <button type="button" className="btn" disabled={saving} onClick={onClose}>キャンセル</button>
+              <button type="submit" className="btn primary" disabled={saving}>保存</button>
+            </div>
+          </form>
+        )}
       </Modal>
       {confirming && (
-        <Modal title="このカードを削除しますか?" busy={deleting} onClose={cancelDelete}>
-          <p className="confirm-text">「{initial.card.title}」を削除します。元に戻せません。</p>
-          {deleteError !== null && (
-            <p className="form-error" role="alert">
-              {deleteError}
-            </p>
-          )}
-          <div className="modal-actions">
-            <button type="button" className="btn" disabled={deleting} onClick={cancelDelete}>キャンセル</button>
-            <button type="button" className="btn danger" disabled={deleting} onClick={remove}>削除する</button>
-          </div>
-        </Modal>
+        <DeleteCardDialog title={card.title} onDelete={onDelete} onCancel={() => setConfirming(false)} />
       )}
     </>
   )
