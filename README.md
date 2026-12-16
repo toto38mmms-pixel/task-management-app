@@ -10,10 +10,10 @@ Trello風タスク管理アプリ(スクール課題)。
 | ボード表示(未着手・進行中・完了の3リスト) | 実装済み |
 | カードの優先度・期限の表示 | 実装済み |
 | キーワード・優先度・リストでの検索 | 実装済み |
-| カードの追加(各リストの「+ カード追加」で登録モーダル) | 実装済み |
-| カードの更新(クリックで更新モーダル。ステータス・メモ・優先度・期限。順番はドラッグ&ドロップ) | 実装済み |
+| カードの追加(各リストの「+ カード追加」で登録モーダル。リスト・メモ・優先度・期限も指定可) | 実装済み |
+| カードの更新(クリックで更新モーダル。タイトル・ステータス・メモ・優先度・期限。順番はドラッグ&ドロップ) | 実装済み |
 | ドラッグ&ドロップでの並び替え・移動 | 実装済み |
-| カードのタイトル編集・削除 | 未実装([#4](https://github.com/toto38mmms-pixel/task-management-app/issues/4)) |
+| カードの削除 | 未実装([#4](https://github.com/toto38mmms-pixel/task-management-app/issues/4)) |
 | データ保持と保存失敗時の動作確認 | 未対応([#6](https://github.com/toto38mmms-pixel/task-management-app/issues/6)) |
 | メモ、期限の完了チェックと期限切れ表示、優先度順・期限順の並べ替え | 未実装([#7](https://github.com/toto38mmms-pixel/task-management-app/issues/7)) |
 | リストの追加・名前変更・削除 | 未実装([#8](https://github.com/toto38mmms-pixel/task-management-app/issues/8)) |
