@@ -96,7 +96,16 @@ export default function App() {
   // 削除に成功してから画面から消す
   const removeCard = async (cardId: number) => {
     setMoveError(null)
-    setBoard(await deleteCard(cardId))
+    let next: Board
+    try {
+      next = await deleteCard(cardId)
+    } catch (e) {
+      // すでに DB にない場合(別のタブで削除、削除後の応答が届かなかった)は、最新のボードに合わせる
+      const latest = await fetchBoard().catch(() => null)
+      if (latest === null || locateCard(latest, cardId) !== null) throw e
+      next = latest
+    }
+    setBoard(next)
     // 検索結果の件数からも除く
     const others = (card: Card) => card.id !== cardId
     setResults((current) => current && current.filter(others))

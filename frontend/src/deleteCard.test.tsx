@@ -12,10 +12,15 @@ const board: Board = { id: 1, name: 'ボード', lists: [{ id: 1, name: '未着�
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 const deleted = () => json({ ...board, lists: [{ ...board.lists[0], cards: [cards[1]] }] })
 
-async function renderApp(response = deleted) {
+async function renderApp(response = deleted, latest = () => board) {
+  let loaded = false
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === 'DELETE') return response()
-    return json(url === '/api/board' ? board : cards)
+    if (url !== '/api/board') return json(cards)
+    // 1回目は画面を開いたとき、2回目以降は取り直し
+    const body = loaded ? latest() : board
+    loaded = true
+    return json(body)
   })
   vi.stubGlobal('fetch', fetchMock)
   render(<App />)
@@ -67,6 +72,20 @@ describe('カードの削除', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('削除に失敗しました')
     expect(confirm()).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '設計' })).toBeInTheDocument()
+  })
+
+  it('すでに削除されていたカードは、画面からも消して閉じる', async () => {
+    await renderApp(
+      () => json({ detail: 'カードが見つかりません' }, 404),
+      () => ({ ...board, lists: [{ ...board.lists[0], cards: [cards[1]] }] }),
+    )
+
+    openCard()
+    click('削除')
+    confirmClick('削除する')
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.queryByText('設計')).not.toBeInTheDocument()
   })
 
   it('検索中に削除すると、件数も減る', async () => {
