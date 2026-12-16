@@ -26,7 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** ボード・カードの読み取り、追加、更新、移動 */
+/** ボード・カードの読み取り、追加、更新、移動、削除 */
 @Service
 @Transactional(readOnly = true)
 public class BoardService {
@@ -111,6 +111,16 @@ public class BoardService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "listId を指定してください");
         }
         move(findCard(id), request.listId(), request.position());
+        return getBoard();
+    }
+
+    /** カードを DB から削除し(物理削除)、同じリストの残りの順番を 0 から振り直す */
+    @Transactional
+    public BoardResponse deleteCard(Long id) {
+        Card card = findCard(id);
+        Long listId = card.getList().getId();
+        cards.delete(card);
+        renumber(cardsExcept(listId, id));
         return getBoard();
     }
 

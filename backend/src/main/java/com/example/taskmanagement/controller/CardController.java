@@ -8,6 +8,7 @@ import com.example.taskmanagement.dto.CardUpdateRequest;
 import com.example.taskmanagement.service.BoardService;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -44,6 +45,12 @@ public class CardController {
     @PutMapping("/{id}/move")
     public BoardResponse moveCard(@PathVariable Long id, @RequestBody CardMoveRequest request) {
         return service.moveCard(id, request);
+    }
+
+    /** 残りのカードの順番が変わるので、削除後のボード全体を返す */
+    @DeleteMapping("/{id}")
+    public BoardResponse deleteCard(@PathVariable Long id) {
+        return service.deleteCard(id);
     }
 
     @GetMapping("/search")

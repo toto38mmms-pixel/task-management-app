@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { createCard, fetchBoard, moveCard, searchCards, updateCard, type NewCard, type SearchCondition } from './api'
+import { createCard, deleteCard, fetchBoard, moveCard, searchCards, updateCard, type NewCard, type SearchCondition } from './api'
 import { boardWithAddedCard, boardWithMovedCard, boardWithOnly, locateCard } from './board'
 import BoardView from './components/Board'
 import EditCard, { type CardChanges } from './components/EditCard'
@@ -93,6 +93,17 @@ export default function App() {
     setEditingId(null)
   }
 
+  // 削除に成功してから画面から消す
+  const removeCard = async (cardId: number) => {
+    setMoveError(null)
+    setBoard(await deleteCard(cardId))
+    // 検索結果の件数からも除く
+    const others = (card: Card) => card.id !== cardId
+    setResults((current) => current && current.filter(others))
+    setAdded((current) => current.filter(others))
+    setEditingId(null)
+  }
+
   const search = (condition: SearchCondition) => {
     if (Object.values(condition).every((value) => value.trim() === '')) {
       clear()
@@ -158,6 +169,7 @@ export default function App() {
               board={board}
               cardId={editingId}
               onSave={(changes) => saveCard(editingId, changes)}
+              onDelete={() => removeCard(editingId)}
               onClose={() => setEditingId(null)}
             />
           )}
