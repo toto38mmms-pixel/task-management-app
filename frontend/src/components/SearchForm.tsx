@@ -31,6 +31,8 @@ export default function SearchForm({ lists, onSearch, onClear }: Props) {
   }
 
   return (
+    // <search> 要素は React 18 が認識せず警告になるので、role を使う
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
     <form className="search-form" role="search" onSubmit={submit}>
       <label>
         キーワード
