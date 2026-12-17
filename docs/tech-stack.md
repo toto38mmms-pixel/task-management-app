@@ -2,7 +2,7 @@
 
 > 📎 親文書: [要件定義書](requirements.md)(採用理由は「9. 技術選定」)
 
-下の表は、**2026-12-15 時点で実際に使っているバージョン**です。
+下の表は、**2026-12-17 時点で実際に使っているバージョン**です。
 バージョンを上げたときは、この文書も更新します。
 
 ## 1. 使用バージョン
@@ -20,6 +20,8 @@
 | PostgreSQL JDBC ドライバ | 42.7.14 | Spring Boot が決定 |
 | JUnit Jupiter | 6.1.3 | Spring Boot が決定 |
 | Testcontainers | 2.0.5 | Spring Boot が決定 |
+| Checkstyle | 14.5.0 | [build.gradle](../backend/build.gradle) |
+| SpotBugs(Gradle プラグイン) | 4.10.5(6.5.15) | [build.gradle](../backend/build.gradle) |
 
 ### フロントエンド(`frontend/`)
 
@@ -37,7 +39,8 @@
 | Vitest | 5.1.2 |
 | React Testing Library | 16.3.3 |
 | jsdom | 31.2.0 |
-| oxlint | 1.97.0 |
+| oxlint | 1.98.0 |
+| oxlint-tsgolint | 7.0.2009 |
 
 ### データベース・実行環境
 

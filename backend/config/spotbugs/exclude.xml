@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 誤検知として外す指摘と、その理由 -->
+<FindBugsFilter>
+    <!-- Spring のコンストラクタ注入、JPA の関連、応答用の record では、受け取ったオブジェクトをそのまま持つのが普通 -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- テストの queryForObject は、null が返ればテストが失敗するので確認しない -->
+    <Match>
+        <Class name="~.*Tests"/>
+        <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
+    </Match>
+</FindBugsFilter>

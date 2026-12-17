@@ -20,7 +20,7 @@ export default function ListMenu({ name, cardCount, onRename, onDelete }: Props)
 
   // メニューの外を押したら閉じる
   useEffect(() => {
-    if (view !== 'menu') return
+    if (view !== 'menu') return undefined
     const outside = (event: PointerEvent) => {
       if (!menuRef.current?.contains(event.target as Node)) setView('closed')
     }
@@ -57,7 +57,7 @@ export default function ListMenu({ name, cardCount, onRename, onDelete }: Props)
     setError(invalid)
     if (invalid !== null) return
     if (trimmed === name) close()
-    else run(() => onRename(trimmed))
+    else void run(() => onRename(trimmed))
   }
 
   const errorMessage = error !== null && (
@@ -67,6 +67,8 @@ export default function ListMenu({ name, cardCount, onRename, onDelete }: Props)
   )
 
   return (
+    // Esc は中のボタンから伝わってくるので、まとめて受け取る
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
     <div className="list-menu" ref={menuRef} onKeyDown={(e) => view === 'menu' && e.key === 'Escape' && close()}>
       <button
         type="button"
@@ -113,7 +115,7 @@ export default function ListMenu({ name, cardCount, onRename, onDelete }: Props)
           {errorMessage}
           <div className="modal-actions">
             <button type="button" className="btn" disabled={busy} onClick={close}>キャンセル</button>
-            <button type="button" className="btn danger" disabled={busy} onClick={() => run(onDelete)}>削除する</button>
+            <button type="button" className="btn danger" disabled={busy} onClick={() => void run(onDelete)}>削除する</button>
           </div>
         </Modal>
       )}

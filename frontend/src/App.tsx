@@ -236,9 +236,9 @@ export default function App() {
             </p>
           ) : (
             results !== null && (
-              <p className="message" role="status">
+              <output className="message">
                 {results.length === 0 ? '一致するカードはありません' : `検索結果: ${results.length}件`}
-              </p>
+              </output>
             )
           )}
           {results !== null && <p className="message hint">検索中はドラッグで移動できません。</p>}
