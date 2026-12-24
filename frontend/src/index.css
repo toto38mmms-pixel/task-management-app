@@ -87,3 +87,8 @@ p.message[role="alert"] { margin: 10px 0 0; }
 .due.overdue, .due-row .overdue { color: #c0392b; font-weight: bold; }
 .due-row { display: flex; align-items: center; gap: 12px; }
 .due-row label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.done { flex-shrink: 0; }
+.done-toggle { width: 100%; border: 0; background: none; cursor: pointer; text-align: left; padding: 6px 8px; border-radius: 6px; color: #555; font: inherit; font-size: 13px; }
+.done-toggle:hover:not(:disabled) { background: #dfe1e6; }
+.done-toggle:disabled { cursor: default; }
+.done-cards { max-height: 30vh; }
