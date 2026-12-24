@@ -3,7 +3,7 @@
 Trello風タスク管理アプリ(スクール課題)。
 タスクを「カード」として作り、「リスト(列)」で進捗を管理する、1人用のローカル Web アプリです。
 
-## 実装状況(2026-12-17 時点)
+## 実装状況(2026-12-25 時点)
 
 | 機能 | 状況 |
 |---|---|
@@ -14,10 +14,10 @@ Trello風タスク管理アプリ(スクール課題)。
 | カードの更新(クリックで内容を確認し、「編集」を押すと変更できる。タイトル・ステータス・メモ・優先度・期限。順番はドラッグ&ドロップ) | 実装済み |
 | ドラッグ&ドロップでの並び替え・移動 | 実装済み |
 | カードの削除(カード右上のゴミ箱アイコンか、カードを開いて「削除」から。確認ダイアログあり。DB から物理削除) | 実装済み |
-| データ保持と保存失敗時の動作確認 | 未対応([#6](https://github.com/toto38mmms-pixel/task-management-app/issues/6)) |
+| データ保持と保存失敗時の動作確認 | 確認済み([受け入れ基準](docs/acceptance-criteria.md)) |
 | 期限の完了チェックと期限切れ表示、優先度順・期限順の並べ替え | 実装済み |
 | リストの追加・名前変更・削除(右端の「+ リストを追加」と、各リストの「⋯」メニュー。削除は確認ダイアログあり) | 実装済み |
-| バックアップと復元の手順(NF-11) | 未記載([#9](https://github.com/toto38mmms-pixel/task-management-app/issues/9)) |
+| バックアップと復元の手順(NF-11) | [記載済み](#バックアップと復元) |
 
 ## 技術構成
 
@@ -98,6 +98,37 @@ docker compose exec -T db psql -U taskmanagement -d taskmanagement -c \
 ```
 
 `created_at` は UTC(日本時間より9時間前)で表示されます。
+
+## バックアップと復元
+
+データはすべて PostgreSQL にあります。コマンドは、DB を起動した状態で、リポジトリ直下で実行します。
+
+### バックアップ
+
+```bash
+mkdir -p backups
+docker compose exec -T db pg_dump -U taskmanagement -d taskmanagement -Fc > backups/taskmanagement-$(date +%Y%m%d-%H%M%S).dump
+```
+
+`backups/` には自分のカードの内容が入るため、Git の管理から外しています。大事なバックアップは、PC の外にもコピーしてください。
+`docker compose down -v` はデータを保存しているボリュームも削除するので、実行する前にバックアップを取ってください。
+
+### 復元
+
+**今のデータは、バックアップを取った時点の内容に置き換わります。** 必要なら、先に今のデータのバックアップを取ってください。
+
+1. バックエンドを停止する(`./gradlew bootRun` のターミナルで Ctrl+C)。DB は起動したままにする
+2. 復元する(ファイル名は、復元したいものに置き換える)
+
+```bash
+docker compose exec -T db pg_restore -U taskmanagement -d taskmanagement \
+  --clean --if-exists --single-transaction < backups/taskmanagement-YYYYMMDD-HHMMSS.dump
+```
+
+3. バックエンドを起動する
+
+`--single-transaction` を付けているので、途中で失敗した場合は何も変わりません。
+別の PC など、空の DB にも同じ手順で復元できます(先に `docker compose up -d` で DB を起動します)。
 
 ## テスト
 

@@ -17,7 +17,7 @@
 | [non-functional-requirements.md](non-functional-requirements.md) | 性能・容量・信頼性・セキュリティなどの数値基準 | ドラフト |
 | [acceptance-criteria.md](acceptance-criteria.md) | 完成チェックリスト(機能・非機能) | ドラフト |
 | [development-plan.md](development-plan.md) | 開発の進め方(作業順) | ドラフト |
-| [tech-stack.md](tech-stack.md) | 使用している技術の実際のバージョン | 2026-12-17 時点 |
+| [tech-stack.md](tech-stack.md) | 使用している技術の実際のバージョン | 2026-12-25 時点 |
 | [quality-check.md](quality-check.md) | 静的チェックの内容と、直していない指摘 | 2026-12-17 時点 |
 
 **読む順番の目安**: この文書 → ユースケース → 画面 → データ・API → 非機能 → 受け入れ基準
@@ -172,10 +172,10 @@ Trello のように、タスクを「カード」として作り、「リスト(
 | フロント | React 18 + TypeScript + Vite(SPA) | 指定。Next.js は使わない。Vite は軽量で起動が速い |
 | ドラッグ&ドロップ | @dnd-kit | React 向けの定番ライブラリ |
 | DB | PostgreSQL 18 | 指定 |
-| テスト | JUnit 5 / Vitest + React Testing Library | 各言語の標準的な組み合わせ |
+| テスト | JUnit 6 / Vitest + React Testing Library | 各言語の標準的な組み合わせ |
 
 💡 DB(データベース)=データをしまう倉庫。PostgreSQL はサーバーとして起動して使う本格的なDB。
-※ 実行環境の構築手順(DBの起動方法など)は後日決める。
+※ 実行環境の構築手順(DBの起動方法など)は [README](../README.md) を参照。
 
 ### 9.1 全体の仕組み
 
