@@ -89,15 +89,15 @@ export default function BoardView({
     setActiveId(null)
   }
 
-  const dragStart = ({ active }: DragStartEvent) => {
-    setActiveId(active.data.current!.cardId as number)
+  const dragStart = ({ active: dragged }: DragStartEvent) => {
+    setActiveId(dragged.data.current!.cardId as number)
     setPreview(board)
   }
 
   // 別のリストに入ったら、その場所に空きを作る
-  const dragOver = ({ active, over }: DragOverEvent) => {
+  const dragOver = ({ active: dragged, over }: DragOverEvent) => {
     if (!over) return
-    const cardId = active.data.current!.cardId as number
+    const cardId = dragged.data.current!.cardId as number
     const to = over.data.current!
     const from = locateCard(shown, cardId)
     const list = shown.lists.find((l) => l.id === to.listId)
@@ -105,18 +105,18 @@ export default function BoardView({
 
     let position = list.cards.length
     if (to.type === 'card') {
-      const rect = active.rect.current.translated
+      const rect = dragged.rect.current.translated
       const below = rect !== null && rect.top > over.rect.top + over.rect.height / 2
       position = list.cards.findIndex((card) => card.id === to.cardId) + (below ? 1 : 0)
     }
     setPreview(boardWithMovedCard(shown, cardId, list.id, position))
   }
 
-  const dragEnd = ({ active, over }: DragEndEvent) => {
+  const dragEnd = ({ active: dragged, over }: DragEndEvent) => {
     reset()
     // リストの外に落としたら、元の位置のまま
     if (!over) return
-    const cardId = active.data.current!.cardId as number
+    const cardId = dragged.data.current!.cardId as number
     const to = over.data.current!
     const before = locateCard(board, cardId)
     const current = locateCard(shown, cardId)

@@ -57,6 +57,8 @@ export default function CardView({ card, dragDisabled, onOpen, onDelete }: Props
       className={isDragging ? 'card-slot placeholder' : 'card-slot'}
       style={{ transform: CSS.Translate.toString(transform), transition }}
     >
+      {/* role と tabIndex は、dnd-kit の attributes で付く */}
+      {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions */}
       <div
         ref={setActivatorNodeRef}
         className="card"

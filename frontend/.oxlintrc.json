@@ -1,8 +1,38 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
+  "plugins": ["react", "typescript", "oxc", "unicorn", "jsx-a11y", "vitest", "import"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "options": {
+    "typeAware": true
+  },
   "rules": {
+    // 新しい JSX 変換では React の import は不要
+    "react/react-in-jsx-scope": "off",
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+    "react/exhaustive-deps": "error",
+    "react/only-export-components": ["error", { "allowConstantExport": true }],
+    // モーダルや入力欄を開いたら、最初の入力欄に移るようにしている
+    "jsx-a11y/no-autofocus": "off",
+    // CSS とテストの準備は、読み込むだけで使う
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css", "@testing-library/jest-dom/vitest"] }],
+    // 文字数は、絵文字も1文字と数えるために [...text] を使う(サーバーと同じ数え方)
+    "typescript/no-misused-spread": "off",
+    // JSON の応答や catch した値への as は許す(docs/quality-check.md に指摘として記録)
+    "typescript/no-unsafe-type-assertion": "off"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.tsx", "src/setupTests.ts"],
+      "rules": {
+        // テストの中の小さな関数や vi.fn には、型や置き場所の決まりを求めない
+        "vitest/require-mock-type-parameters": "off",
+        "unicorn/consistent-function-scoping": "off",
+        // jsdom にない dialog の関数を、prototype に足している
+        "typescript/unbound-method": "off"
+      }
+    }
+  ]
 }

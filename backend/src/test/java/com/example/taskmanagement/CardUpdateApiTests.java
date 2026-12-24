@@ -54,7 +54,8 @@ class CardUpdateApiTests {
     @Test
     void nullは未設定にし期限を消すと完了チェックも外す() throws Exception {
         long id = insert(listId(0), "A", 0);
-        jdbc.update("UPDATE cards SET priority = 2, due_date = DATE '2026-12-20', due_complete = true WHERE id = ?", id);
+        jdbc.update("UPDATE cards SET priority = 2, due_date = DATE '2026-12-20', due_complete = true"
+                + " WHERE id = ?", id);
 
         update(id, "{\"priority\": null, \"dueDate\": null}").andExpect(status().isOk());
 
@@ -84,7 +85,8 @@ class CardUpdateApiTests {
         long id = insert(listId(0), "A", 0);
         insert(listId(1), "B", 0);
 
-        update(id, "{\"priority\": 2, \"dueDate\": \"2026-12-20\", \"listId\": %d, \"position\": 0}".formatted(listId(1)))
+        update(id, "{\"priority\": 2, \"dueDate\": \"2026-12-20\", \"listId\": %d, \"position\": 0}"
+                .formatted(listId(1)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lists[1].cards[0].title").value("A"))
                 .andExpect(jsonPath("$.lists[1].cards[0].priority").value(2));
@@ -96,7 +98,8 @@ class CardUpdateApiTests {
     @Test
     void 移動を断るときは優先度と期限も保存しない() throws Exception {
         long id = insert(listId(0), "A", 0);
-        jdbc.update("INSERT INTO cards (list_id, title, position) SELECT ?, 'カード', n - 1 FROM generate_series(1, 100) AS n",
+        jdbc.update("INSERT INTO cards (list_id, title, position) SELECT ?, 'カード', n - 1 "
+                + "FROM generate_series(1, 100) AS n",
                 listId(1));
 
         update(id, "{\"priority\": 1, \"dueDate\": \"2026-12-20\", \"listId\": %d}".formatted(listId(1)))
@@ -174,7 +177,8 @@ class CardUpdateApiTests {
     @Test
     void 移動先が100枚なら移動しないが100枚のリスト内の並び替えはできる() throws Exception {
         long id = insert(listId(0), "A", 0);
-        jdbc.update("INSERT INTO cards (list_id, title, position) SELECT ?, 'カード', n - 1 FROM generate_series(1, 100) AS n",
+        jdbc.update("INSERT INTO cards (list_id, title, position) SELECT ?, 'カード', n - 1 "
+                + "FROM generate_series(1, 100) AS n",
                 listId(1));
 
         move(id, listId(1), 0)
@@ -182,7 +186,8 @@ class CardUpdateApiTests {
                 .andExpect(jsonPath("$.detail").value("1つのリストに追加できるカードは100枚までです"));
         assertOrder(0, "A");
 
-        long last = jdbc.queryForObject("SELECT id FROM cards WHERE list_id = ? AND position = 99", Long.class, listId(1));
+        long last =
+                jdbc.queryForObject("SELECT id FROM cards WHERE list_id = ? AND position = 99", Long.class, listId(1));
         move(last, listId(1), 0).andExpect(status().isOk());
     }
 
