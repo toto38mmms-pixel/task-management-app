@@ -1,5 +1,6 @@
 package com.example.taskmanagement.controller;
 
+import com.example.taskmanagement.exception.InvalidInputException;
 import com.example.taskmanagement.exception.LimitExceededException;
 import com.example.taskmanagement.exception.NotFoundException;
 import java.util.Comparator;
@@ -24,11 +25,17 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     /** 誤りが複数あるときは、この順で最初の1つを返す */
     private static final List<String> FIELD_ORDER = List.of(
-            "title", "name", "description", "priority", "dueDate", "listId", "listIdPresent", "position");
+            "title", "name", "description", "priority", "dueDate", "listId", "listIdPresent", "position",
+            "dueComplete", "by");
 
     @ExceptionHandler(NotFoundException.class)
     ProblemDetail handleNotFound(NotFoundException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler(InvalidInputException.class)
+    ProblemDetail handleInvalidInput(InvalidInputException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
     @ExceptionHandler(LimitExceededException.class)

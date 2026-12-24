@@ -15,7 +15,7 @@ Trello風タスク管理アプリ(スクール課題)。
 | ドラッグ&ドロップでの並び替え・移動 | 実装済み |
 | カードの削除(カード右上のゴミ箱アイコンか、カードを開いて「削除」から。確認ダイアログあり。DB から物理削除) | 実装済み |
 | データ保持と保存失敗時の動作確認 | 未対応([#6](https://github.com/toto38mmms-pixel/task-management-app/issues/6)) |
-| 期限の完了チェックと期限切れ表示、優先度順・期限順の並べ替え | 未実装([#7](https://github.com/toto38mmms-pixel/task-management-app/issues/7)) |
+| 期限の完了チェックと期限切れ表示、優先度順・期限順の並べ替え | 実装済み |
 | リストの追加・名前変更・削除(右端の「+ リストを追加」と、各リストの「⋯」メニュー。削除は確認ダイアログあり) | 実装済み |
 | バックアップと復元の手順(NF-11) | 未記載([#9](https://github.com/toto38mmms-pixel/task-management-app/issues/9)) |
 
@@ -124,6 +124,8 @@ cd backend && ./gradlew check  # テストと静的チェック(コンパイラ�
 | `PUT /api/cards/{id}` | タイトル・メモ・優先度・期限の更新。`listId` と `position` を指定すると移動もまとめて保存 |
 | `PUT /api/cards/{id}/move` | カードの移動。本文(JSON)に `listId` と `position` を指定 |
 | `DELETE /api/cards/{id}` | カードの削除(物理削除)。削除後のボード全体を返す |
+| `PUT /api/cards/{id}/due-complete` | 期限の完了チェック。本文(JSON)に `dueComplete` を指定 |
+| `POST /api/lists/{id}/sort` | リスト内のカードの並べ替え。本文(JSON)に `by`(`priority` / `dueDate` / `priorityThenDueDate`)を指定 |
 | `POST /api/lists` | リストの追加。本文(JSON)に `name` を指定 |
 | `PUT /api/lists/{id}` | リスト名の変更。本文(JSON)に `name` を指定 |
 | `DELETE /api/lists/{id}` | リストと中のカードの削除 |

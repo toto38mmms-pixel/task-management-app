@@ -1,11 +1,12 @@
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useEffect, useRef, useState } from 'react'
-import type { NewCard } from '../api'
+import type { NewCard, SortBy } from '../api'
 import type { BoardList } from '../types'
 import AddCard from './AddCard'
 import CardView from './Card'
 import ListMenu from './ListMenu'
+import SortMenu from './SortMenu'
 
 type Props = {
   list: BoardList
@@ -18,10 +19,12 @@ type Props = {
   cardCount: number
   onRename: (listId: number, name: string) => Promise<void>
   onDelete: (listId: number) => Promise<void>
+  sortDisabled: boolean
+  onSort: (listId: number, by: SortBy) => void
 }
 
 export default function List(props: Props) {
-  const { list, lists, dragDisabled, onAddCard, onOpenCard, onDeleteCard, cardCount, onRename, onDelete } = props
+  const { list, lists, dragDisabled, onAddCard, onOpenCard, onDeleteCard, cardCount, onRename, onDelete, sortDisabled, onSort } = props
   // カードがないリストや、カードの下の空きにも落とせるようにする
   const { setNodeRef } = useDroppable({ id: `list-${list.id}`, data: { type: 'list', listId: list.id } })
   const cardsRef = useRef<HTMLUListElement>(null)
@@ -46,6 +49,7 @@ export default function List(props: Props) {
           {list.name}
           <span className="count">({list.cards.length})</span>
         </h2>
+        <SortMenu name={list.name} disabled={sortDisabled} onSort={(by) => onSort(list.id, by)} />
         <ListMenu
           name={list.name}
           cardCount={cardCount}

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { locateCard } from '../board'
 import { PRIORITY, type Board } from '../types'
 import { toCardInput, type CardFormValues } from '../cardForm'
+import { isOverdue } from '../due'
 import { validate } from '../validation'
 import CardFields from './CardFields'
 import DeleteCardDialog from './DeleteCardDialog'
@@ -20,6 +21,7 @@ type Props = {
   board: Board
   cardId: number
   onSave: (changes: CardChanges) => Promise<void>
+  onComplete: (dueComplete: boolean) => Promise<void>
   onDelete: () => Promise<void>
   onClose: () => void
 }
@@ -28,7 +30,7 @@ type Props = {
  * カードを開いた画面。最初は内容の確認だけで、「編集」を押すとタイトル・ステータス・メモ・優先度・期限を
  * 変更できる。削除はどちらからも行える
  */
-export default function EditCard({ board, cardId, onSave, onDelete, onClose }: Props) {
+export default function EditCard({ board, cardId, onSave, onComplete, onDelete, onClose }: Props) {
   // 開いた時点の内容を初期値にする
   const [initial] = useState(() => locateCard(board, cardId)!)
   const [editing, setEditing] = useState(false)
@@ -60,12 +62,26 @@ export default function EditCard({ board, cardId, onSave, onDelete, onClose }: P
     }
   }
 
+  const toggleComplete = async (dueComplete: boolean) => {
+    setError(null)
+    setSaving(true)
+    try {
+      await onComplete(dueComplete)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const deleteButton = (
     <button type="button" className="btn danger delete" disabled={saving} onClick={() => setConfirming(true)}>
       削除
     </button>
   )
   const { card } = initial
+  // 完了チェックは開いたまま保存するので、今のボードの内容を表示する
+  const latest = locateCard(board, cardId)?.card ?? card
 
   return (
     <>
@@ -82,8 +98,33 @@ export default function EditCard({ board, cardId, onSave, onDelete, onClose }: P
               <dt>優先度</dt>
               <dd>{card.priority === null ? 'なし' : PRIORITY[card.priority]}</dd>
               <dt>期限</dt>
-              <dd>{card.dueDate === null ? 'なし' : card.dueDate.replaceAll('-', '/')}</dd>
+              <dd>
+                {latest.dueDate === null ? (
+                  'なし'
+                ) : (
+                  <span className="due-row">
+                    <span className={isOverdue(latest) ? 'overdue' : undefined}>
+                      {latest.dueDate.replaceAll('-', '/')}
+                      {isOverdue(latest) && ' 期限切れ'}
+                    </span>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={latest.dueComplete}
+                        disabled={saving}
+                        onChange={(e) => void toggleComplete(e.target.checked)}
+                      />
+                      完了
+                    </label>
+                  </span>
+                )}
+              </dd>
             </dl>
+            {error !== null && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
             <div className="modal-actions">
               {deleteButton}
               <button type="button" className="btn primary" autoFocus onClick={() => setEditing(true)}>編集</button>

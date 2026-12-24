@@ -15,7 +15,7 @@ import {
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { useState } from 'react'
-import type { NewCard } from '../api'
+import type { NewCard, SortBy } from '../api'
 import { boardWithMovedCard, locateCard } from '../board'
 import type { Board } from '../types'
 import AddList from './AddList'
@@ -54,6 +54,8 @@ type Props = {
   onOpenCard: (cardId: number) => void
   onDeleteCard: (cardId: number) => void
   onMoveCard: (cardId: number, listId: number, position: number) => void
+  sortDisabled: boolean
+  onSortList: (listId: number, by: SortBy) => void
 }
 
 export default function BoardView({
@@ -67,6 +69,8 @@ export default function BoardView({
   onOpenCard,
   onDeleteCard,
   onMoveCard,
+  sortDisabled,
+  onSortList,
 }: Props) {
   // ドラッグ中だけの並び(落とせる場所を見せる)
   const [preview, setPreview] = useState<Board | null>(null)
@@ -151,6 +155,8 @@ export default function BoardView({
             cardCount={cardCounts.get(list.id) ?? 0}
             onRename={onRenameList}
             onDelete={onDeleteList}
+            sortDisabled={sortDisabled}
+            onSort={onSortList}
           />
         ))}
         <AddList onAdd={onAddList} />

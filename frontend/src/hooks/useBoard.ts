@@ -7,8 +7,11 @@ import {
   fetchBoard,
   moveCard,
   renameList,
+  setDueComplete,
+  sortCards,
   updateCard,
   type NewCard,
+  type SortBy,
 } from '../api'
 import { boardWithAddedCard, boardWithMovedCard, locateCard } from '../board'
 import type { CardChanges } from '../components/EditCard'
@@ -19,7 +22,7 @@ export function useBoard() {
   const [board, setBoard] = useState<Board | null>(null)
   // 最初の取得に失敗した
   const [failed, setFailed] = useState(false)
-  // ドラッグで移動した内容を保存している間
+  // ドラッグや並べ替えで、順番を保存している間
   const [moving, setMoving] = useState(false)
   // ボードの上に出すエラー
   const [error, setError] = useState<string | null>(null)
@@ -108,6 +111,32 @@ export function useBoard() {
     }
   }
 
+  // 並べ替えはサーバーで行い、保存された順番を画面に反映する
+  const sortList = async (listId: number, by: SortBy) => {
+    clearError()
+    setMoving(true)
+    try {
+      setBoard(await sortCards(listId, by))
+    } catch (e) {
+      await reloadBoard()
+      setError((e as Error).message)
+    } finally {
+      setMoving(false)
+    }
+  }
+
+  // 保存に成功してから画面に反映する。失敗したら DB の内容に合わせ、呼び出し側に理由を返す
+  const completeCard = async (cardId: number, dueComplete: boolean) => {
+    clearError()
+    try {
+      setBoard(await setDueComplete(cardId, dueComplete))
+    } catch (e) {
+      const latest = await reloadBoard()
+      if (latest === null || locateCard(latest, cardId) !== null) throw e
+      setError((e as Error).message)
+    }
+  }
+
   // 削除に成功してから画面から消す
   const removeCard = async (cardId: number) => {
     clearError()
@@ -170,6 +199,8 @@ export function useBoard() {
     addCard,
     moveByDrag,
     saveCard,
+    sortList,
+    completeCard,
     removeCard,
     addList,
     changeListName,

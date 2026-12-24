@@ -3,15 +3,19 @@ package com.example.taskmanagement.service;
 import com.example.taskmanagement.dto.BoardResponse;
 import com.example.taskmanagement.entity.Board;
 import com.example.taskmanagement.entity.BoardList;
+import com.example.taskmanagement.entity.Card;
 import com.example.taskmanagement.exception.LimitExceededException;
 import com.example.taskmanagement.exception.NotFoundException;
 import com.example.taskmanagement.repository.BoardListRepository;
 import com.example.taskmanagement.repository.BoardRepository;
+import com.example.taskmanagement.repository.CardRepository;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** リストの追加、名前変更、削除 */
+/** リストの追加、名前変更、削除、中のカードの並べ替え */
 @Service
 @Transactional
 public class ListService {
@@ -21,11 +25,14 @@ public class ListService {
 
     private final BoardRepository boards;
     private final BoardListRepository lists;
+    private final CardRepository cards;
     private final BoardService boardService;
 
-    public ListService(BoardRepository boards, BoardListRepository lists, BoardService boardService) {
+    public ListService(BoardRepository boards, BoardListRepository lists, CardRepository cards,
+            BoardService boardService) {
         this.boards = boards;
         this.lists = lists;
+        this.cards = cards;
         this.boardService = boardService;
     }
 
@@ -60,6 +67,31 @@ public class ListService {
         List<BoardList> rest = lists.findByBoardIdOrderByPositionAscIdAsc(boardId);
         for (int i = 0; i < rest.size(); i++) {
             rest.get(i).setPosition(i);
+        }
+        return boardService.getBoard();
+    }
+
+    /**
+     * リスト内のカードを並べ替えて、順番を 0 から振り直す。優先度は高い順、期限は近い順で、未設定は末尾。
+     * 同じ順位のカードは、今の順番を保つ。
+     */
+    public BoardResponse sortCards(Long id, String by) {
+        findList(id);
+        Comparator<Card> priority =
+                Comparator.comparing(Card::getPriority, Comparator.nullsLast(Comparator.naturalOrder()));
+        Comparator<Card> dueDate =
+                Comparator.comparing(Card::getDueDate, Comparator.nullsLast(Comparator.naturalOrder()));
+        Comparator<Card> order = switch (by) {
+            case "priority" -> priority;
+            case "dueDate" -> dueDate;
+            case "priorityThenDueDate" -> priority.thenComparing(dueDate);
+            default -> throw new IllegalArgumentException(by);
+        };
+
+        List<Card> sorted = new ArrayList<>(cards.findByListIdOrderByPositionAscIdAsc(id));
+        sorted.sort(order);
+        for (int i = 0; i < sorted.size(); i++) {
+            sorted.get(i).setPosition(i);
         }
         return boardService.getBoard();
     }

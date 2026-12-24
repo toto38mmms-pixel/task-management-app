@@ -7,6 +7,7 @@ import com.example.taskmanagement.dto.CardResponse;
 import com.example.taskmanagement.dto.CardUpdateRequest;
 import com.example.taskmanagement.entity.BoardList;
 import com.example.taskmanagement.entity.Card;
+import com.example.taskmanagement.exception.InvalidInputException;
 import com.example.taskmanagement.exception.LimitExceededException;
 import com.example.taskmanagement.exception.NotFoundException;
 import com.example.taskmanagement.repository.BoardListRepository;
@@ -64,6 +65,17 @@ public class CardService {
         if (request.listId() != null) {
             move(card, request.listId(), request.position());
         }
+        return boardService.getBoard();
+    }
+
+    /** 期限の完了チェックを付け外しする。期限のないカードには付けられない */
+    @Transactional
+    public BoardResponse setDueComplete(Long id, boolean dueComplete) {
+        Card card = findCard(id);
+        if (dueComplete && card.getDueDate() == null) {
+            throw new InvalidInputException("期限のないカードは完了にできません");
+        }
+        card.setDueComplete(dueComplete);
         return boardService.getBoard();
     }
 

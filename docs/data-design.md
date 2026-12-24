@@ -94,9 +94,10 @@ erDiagram
 | カード1件取得 | GET | /api/cards/{id} |
 | カード検索 | GET | /api/cards/search?keyword=&priority=&listId= |
 | カード追加 | POST | /api/cards |
-| カード更新(タイトル・メモ・優先度・期限・移動。完了チェックは未実装) | PUT | /api/cards/{id} |
+| カード更新(タイトル・メモ・優先度・期限・移動) | PUT | /api/cards/{id} |
+| 期限の完了チェック | PUT | /api/cards/{id}/due-complete |
 | カード移動(リストと位置の変更) | PUT | /api/cards/{id}/move |
-| リスト内のカードの並べ替え(未実装 #7) | POST | /api/lists/{id}/sort |
+| リスト内のカードの並べ替え | POST | /api/lists/{id}/sort |
 | カード削除 | DELETE | /api/cards/{id} |
 | リスト追加 / 更新 / 削除 | POST / PUT / DELETE | /api/lists, /api/lists/{id} |
 
@@ -141,6 +142,16 @@ erDiagram
 - `listId` を指定すると移動もする。移動しない場合は `listId` と `position` を省略する
 - 全体を1つのトランザクションで保存し、途中で失敗したら何も保存しない
 - 200 と更新後のボード全体(`GET /api/board` と同じ形)を返す
+
+**期限の完了チェック** `PUT /api/cards/{id}/due-complete`(本文は JSON `{"dueComplete": true}`)
+
+- 完了チェックだけを変え、200 と保存後のボード全体を返す
+- `dueComplete` がない場合と、期限のないカードを完了にする場合は 400。カードがなければ 404
+
+**並べ替え** `POST /api/lists/{id}/sort`(本文は JSON `{"by": "priority"}`)
+
+- `by` は `priority`(優先度順)、`dueDate`(期限順)、`priorityThenDueDate`(優先度 → 期限)のどれか。それ以外は 400。リストがなければ 404
+- 未設定は末尾、同じ順位は今の順番を保つ。順番を 0 から振り直して保存し、200 とボード全体を返す
 
 **カード移動** `PUT /api/cards/{id}/move`(本文は JSON `{"listId": 2, "position": 0}`)
 
