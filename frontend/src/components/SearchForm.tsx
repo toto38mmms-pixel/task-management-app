@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import type { SearchCondition } from '../api'
 import { ignoreImeEnter } from '../ime'
 import type { BoardList } from '../types'
+import PriorityOptions from './PriorityOptions'
 
 const EMPTY: SearchCondition = { keyword: '', priority: '', listId: '' }
 
@@ -48,9 +49,7 @@ export default function SearchForm({ lists, onSearch, onClear }: Props) {
         優先度
         <select value={condition.priority} onChange={(e) => change('priority', e.target.value)}>
           <option value="">すべて</option>
-          <option value="1">高</option>
-          <option value="2">中</option>
-          <option value="3">低</option>
+          <PriorityOptions />
         </select>
       </label>
       <label>

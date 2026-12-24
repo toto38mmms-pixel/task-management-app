@@ -3,6 +3,7 @@ package com.example.taskmanagement.controller;
 import com.example.taskmanagement.dto.BoardResponse;
 import com.example.taskmanagement.dto.ListNameRequest;
 import com.example.taskmanagement.service.ListService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,12 +27,12 @@ public class ListController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public BoardResponse createList(@RequestBody ListNameRequest request) {
+    public BoardResponse createList(@Valid @RequestBody ListNameRequest request) {
         return service.createList(request.name());
     }
 
     @PutMapping("/{id}")
-    public BoardResponse renameList(@PathVariable Long id, @RequestBody ListNameRequest request) {
+    public BoardResponse renameList(@PathVariable Long id, @Valid @RequestBody ListNameRequest request) {
         return service.renameList(id, request.name());
     }
 

@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { locateCard } from '../board'
 import { PRIORITY, type Board } from '../types'
-import { ignoreImeEnter } from '../ime'
+import { toCardInput, type CardFormValues } from '../cardForm'
 import { validate } from '../validation'
+import CardFields from './CardFields'
 import DeleteCardDialog from './DeleteCardDialog'
 import Modal from './Modal'
 
@@ -31,11 +32,13 @@ export default function EditCard({ board, cardId, onSave, onDelete, onClose }: P
   // 開いた時点の内容を初期値にする
   const [initial] = useState(() => locateCard(board, cardId)!)
   const [editing, setEditing] = useState(false)
-  const [listId, setListId] = useState(initial.listId)
-  const [title, setTitle] = useState(initial.card.title)
-  const [description, setDescription] = useState(initial.card.description ?? '')
-  const [priority, setPriority] = useState(initial.card.priority?.toString() ?? '')
-  const [dueDate, setDueDate] = useState(initial.card.dueDate ?? '')
+  const [values, setValues] = useState<CardFormValues>(() => ({
+    title: initial.card.title,
+    listId: initial.listId,
+    description: initial.card.description ?? '',
+    priority: initial.card.priority?.toString() ?? '',
+    dueDate: initial.card.dueDate ?? '',
+  }))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   // 削除の確認ダイアログを開いている間
@@ -44,20 +47,13 @@ export default function EditCard({ board, cardId, onSave, onDelete, onClose }: P
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (saving) return
-    const trimmedDescription = description.trim()
-    const trimmedTitle = title.trim()
-    const invalid = validate(trimmedTitle, trimmedDescription)
+    const changes = toCardInput(values)
+    const invalid = validate(changes.title, changes.description ?? '')
     setError(invalid)
     if (invalid !== null) return
     setSaving(true)
     try {
-      await onSave({
-        listId,
-        title: trimmedTitle,
-        description: trimmedDescription === '' ? null : trimmedDescription,
-        priority: priority === '' ? null : Number(priority),
-        dueDate: dueDate === '' ? null : dueDate,
-      })
+      await onSave(changes)
     } catch (e) {
       setError((e as Error).message)
       setSaving(false)
@@ -95,62 +91,14 @@ export default function EditCard({ board, cardId, onSave, onDelete, onClose }: P
           </>
         ) : (
           <form onSubmit={submit}>
-            <label className="field">
-              タイトル
-              <input
-                type="text"
-                aria-label="カードのタイトル"
-                autoFocus
-                readOnly={saving}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                onKeyDown={ignoreImeEnter}
-              />
-            </label>
-            <label className="field">
-              ステータス
-              <select value={listId} disabled={saving} onChange={(e) => setListId(Number(e.target.value))}>
-                {board.lists.map((list) => (
-                  <option key={list.id} value={list.id}>
-                    {list.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              メモ
-              <textarea
-                rows={4}
-                placeholder="内容のメモ(任意)"
-                value={description}
-                readOnly={saving}
-                onChange={(e) => setDescription(e.target.value)}
-              />
-            </label>
-            <label className="field">
-              優先度
-              <select value={priority} disabled={saving} onChange={(e) => setPriority(e.target.value)}>
-                <option value="">なし</option>
-                <option value="1">高</option>
-                <option value="2">中</option>
-                <option value="3">低</option>
-              </select>
-            </label>
-            <div className="field-row">
-              <label className="field">
-                期限
-                <input
-                  type="date"
-                  max="9999-12-31"
-                  value={dueDate}
-                  disabled={saving}
-                  onChange={(e) => setDueDate(e.target.value)}
-                />
-              </label>
-              <button type="button" className="btn" disabled={saving || dueDate === ''} onClick={() => setDueDate('')}>
-                期限を消す
-              </button>
-            </div>
+            <CardFields
+              values={values}
+              onChange={(changed) => setValues((current) => ({ ...current, ...changed }))}
+              lists={board.lists}
+              listLabel="ステータス"
+              saving={saving}
+              clearableDueDate
+            />
             {error !== null && (
               <p className="form-error" role="alert">
                 {error}
