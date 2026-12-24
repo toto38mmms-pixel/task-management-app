@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
+import { useCloseOnOutside } from '../hooks/useCloseOnOutside'
 import { ignoreImeEnter } from '../ime'
 import { validateListName } from '../validation'
 import Modal from './Modal'
@@ -16,17 +17,8 @@ export default function ListMenu({ name, cardCount, onRename, onDelete }: Props)
   const [input, setInput] = useState(name)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const menuRef = useRef<HTMLDivElement>(null)
-
-  // メニューの外を押したら閉じる
-  useEffect(() => {
-    if (view !== 'menu') return undefined
-    const outside = (event: PointerEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) setView('closed')
-    }
-    document.addEventListener('pointerdown', outside)
-    return () => document.removeEventListener('pointerdown', outside)
-  }, [view])
+  const closeMenu = useCallback(() => setView('closed'), [])
+  const menuRef = useCloseOnOutside(view === 'menu', closeMenu)
 
   const open = (next: 'rename' | 'delete') => {
     setInput(name)

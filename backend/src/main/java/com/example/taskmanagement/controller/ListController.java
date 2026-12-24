@@ -1,6 +1,7 @@
 package com.example.taskmanagement.controller;
 
 import com.example.taskmanagement.dto.BoardResponse;
+import com.example.taskmanagement.dto.CardSortRequest;
 import com.example.taskmanagement.dto.ListNameRequest;
 import com.example.taskmanagement.service.ListService;
 import jakarta.validation.Valid;
@@ -34,6 +35,11 @@ public class ListController {
     @PutMapping("/{id}")
     public BoardResponse renameList(@PathVariable Long id, @Valid @RequestBody ListNameRequest request) {
         return service.renameList(id, request.name());
+    }
+
+    @PostMapping("/{id}/sort")
+    public BoardResponse sortCards(@PathVariable Long id, @Valid @RequestBody CardSortRequest request) {
+        return service.sortCards(id, request.by());
     }
 
     @DeleteMapping("/{id}")

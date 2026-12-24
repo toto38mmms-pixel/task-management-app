@@ -100,6 +100,18 @@ export function deleteCard(id: number): Promise<Board> {
   return save<Board>('DELETE', `/api/cards/${id}`, undefined, '削除に失敗しました。再読み込みして確認してください。')
 }
 
+/** 期限の完了チェックを付け外しし、保存後のボード全体を返す */
+export function setDueComplete(id: number, dueComplete: boolean): Promise<Board> {
+  return save<Board>('PUT', `/api/cards/${id}/due-complete`, { dueComplete })
+}
+
+export type SortBy = 'priority' | 'dueDate' | 'priorityThenDueDate'
+
+/** リスト内のカードを並べ替えて保存し、保存後のボード全体を返す */
+export function sortCards(listId: number, by: SortBy): Promise<Board> {
+  return save<Board>('POST', `/api/lists/${listId}/sort`, { by })
+}
+
 /** リストの追加・名前変更・削除。どれも保存後のボード全体を返す */
 export function createList(name: string): Promise<Board> {
   return save<Board>('POST', '/api/lists', { name })

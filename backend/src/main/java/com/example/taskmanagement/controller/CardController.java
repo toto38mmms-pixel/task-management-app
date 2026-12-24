@@ -5,6 +5,7 @@ import com.example.taskmanagement.dto.CardCreateRequest;
 import com.example.taskmanagement.dto.CardMoveRequest;
 import com.example.taskmanagement.dto.CardResponse;
 import com.example.taskmanagement.dto.CardUpdateRequest;
+import com.example.taskmanagement.dto.DueCompleteRequest;
 import com.example.taskmanagement.dto.InputRules;
 import com.example.taskmanagement.service.CardService;
 import jakarta.validation.Valid;
@@ -49,6 +50,11 @@ public class CardController {
     @PutMapping("/{id}/move")
     public BoardResponse moveCard(@PathVariable Long id, @Valid @RequestBody CardMoveRequest request) {
         return service.moveCard(id, request);
+    }
+
+    @PutMapping("/{id}/due-complete")
+    public BoardResponse setDueComplete(@PathVariable Long id, @Valid @RequestBody DueCompleteRequest request) {
+        return service.setDueComplete(id, request.dueComplete());
     }
 
     /** 残りのカードの順番が変わるので、削除後のボード全体を返す */

@@ -1,6 +1,7 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { KeyboardEvent } from 'react'
+import { isOverdue } from '../due'
 import { PRIORITY, type Card } from '../types'
 
 /** "2026-12-05" を "12/5" にする */
@@ -11,6 +12,7 @@ const formatDate = (date: string) => {
 
 /** カードの中身(一覧と、ドラッグ中の浮いているカードで使う) */
 export function CardBody({ card }: { card: Card }) {
+  const overdue = isOverdue(card)
   return (
     <>
       <div>{card.title}</div>
@@ -20,7 +22,13 @@ export function CardBody({ card }: { card: Card }) {
           {card.priority !== null && (
             <span className={`pri pri-${card.priority}`}>優先度 {PRIORITY[card.priority]}</span>
           )}
-          {card.dueDate !== null && <span className="due">📅 {formatDate(card.dueDate)}</span>}
+          {card.dueDate !== null && (
+            <span className={overdue ? 'due overdue' : 'due'}>
+              📅 {formatDate(card.dueDate)}
+              {overdue && <span> 期限切れ</span>}
+              {card.dueComplete && <span> ✓完了</span>}
+            </span>
+          )}
         </div>
       )}
     </>
@@ -61,7 +69,7 @@ export default function CardView({ card, dragDisabled, onOpen, onDelete }: Props
       {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions */}
       <div
         ref={setActivatorNodeRef}
-        className="card"
+        className={isOverdue(card) ? 'card overdue' : 'card'}
         {...attributes}
         // ドラッグできないときも、クリックして更新はできる
         aria-disabled={undefined}

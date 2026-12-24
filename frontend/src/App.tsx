@@ -18,6 +18,8 @@ export default function App() {
     addCard,
     moveByDrag,
     saveCard,
+    sortList,
+    completeCard,
     removeCard,
     addList,
     changeListName,
@@ -96,12 +98,15 @@ export default function App() {
               setTrashId(cardId)
             }}
             onMoveCard={moveByDrag}
+            sortDisabled={moving}
+            onSortList={sortList}
           />
           {editingId !== null && (
             <EditCard
               board={board}
               cardId={editingId}
               onSave={(changes) => save(editingId, changes)}
+              onComplete={(dueComplete) => completeCard(editingId, dueComplete)}
               onDelete={() => remove(editingId)}
               onClose={() => setEditingId(null)}
             />

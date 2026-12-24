@@ -14,6 +14,8 @@ public final class InputRules {
     static final String NAME_TOO_LONG = "50文字以内で入力してください";
     static final String LIST_ID_REQUIRED = "listId を指定してください";
     static final String POSITION_NEGATIVE = "position は 0 以上で指定してください";
+    static final String DUE_COMPLETE_REQUIRED = "dueComplete を指定してください";
+    static final String SORT_BY_INVALID = "by は priority、dueDate、priorityThenDueDate のどれかを指定してください";
     public static final String PRIORITY_OUT_OF_RANGE = "priority は 1〜3 で指定してください";
 
     private InputRules() {
