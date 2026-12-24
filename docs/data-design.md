@@ -42,6 +42,7 @@ DBは **PostgreSQL**。画面とDBの間は Spring Boot の REST API でやり�
 | position | integer | リスト内の並び順 |
 | created_at / updated_at | timestamptz | 作成・更新日時 |
 
+- マイグレーションは `V1__create_board_list_card.sql`(テーブルと、`lists.board_id`・`cards.list_id` のインデックス)と `V2__insert_initial_board.sql`(初期データ)の2つ
 - position は 0 から始まる整数で、移動や並べ替えのたびに振り直す
 - リストを削除すると、中のカードも削除する(ON DELETE CASCADE)
 - 初回のみ、ボード1件と「未着手」「進行中」「完了」の3リストを登録する
@@ -57,30 +58,30 @@ erDiagram
     BOARD ||--o{ LIST : "含む"
     LIST ||--o{ CARD : "含む"
     BOARD {
-        int id PK
-        string name
-        datetime created_at
-        datetime updated_at
+        bigint id PK
+        varchar name
+        timestamptz created_at
+        timestamptz updated_at
     }
     LIST {
-        int id PK
-        int board_id FK
-        string name
-        int position
-        datetime created_at
-        datetime updated_at
+        bigint id PK
+        bigint board_id FK
+        varchar name
+        integer position
+        timestamptz created_at
+        timestamptz updated_at
     }
     CARD {
-        int id PK
-        int list_id FK
-        string title
-        string description
-        int priority
+        bigint id PK
+        bigint list_id FK
+        varchar title
+        varchar description
+        smallint priority
         date due_date
         boolean due_complete
-        int position
-        datetime created_at
-        datetime updated_at
+        integer position
+        timestamptz created_at
+        timestamptz updated_at
     }
 ```
 
@@ -100,6 +101,19 @@ erDiagram
 | リスト内のカードの並べ替え | POST | /api/lists/{id}/sort |
 | カード削除 | DELETE | /api/cards/{id} |
 | リスト追加 / 更新 / 削除 | POST / PUT / DELETE | /api/lists, /api/lists/{id} |
+
+**ボード全体の応答**(`GET /api/board` と、「ボード全体を返す」API に共通。値が未設定の項目も省略せず `null` を返す)
+
+```json
+{"id": 1, "name": "My Task Board", "lists": [
+  {"id": 1, "name": "未着手", "position": 0, "cards": [
+    {"id": 1, "listId": 1, "title": "牛乳を買う", "description": null, "priority": 2,
+     "dueDate": "2026-12-20", "dueComplete": false, "position": 0}
+  ]}
+]}
+```
+
+カード1件の取得・追加はこの `cards` の要素1つを、検索はその配列を返す。
 
 **リストの追加・名前変更・削除**(本文は JSON `{"name": "保留"}`。削除は本文なし)
 

@@ -1,2 +1,4 @@
 .env
 .DS_Store
+# DB のバックアップ(手順は README)
+backups/
