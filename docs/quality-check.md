@@ -3,7 +3,7 @@
 > 📎 親文書: [要件定義書](requirements.md)
 
 2026-12-17 に、React と Spring Boot の一般的な書き方と比べて確認した結果です([#41](https://github.com/toto38mmms-pixel/task-management-app/issues/41))。
-下の指摘は**まだ直していません**。直すときは issue を作ります。
+重要度「中」の指摘は直しました([#43](https://github.com/toto38mmms-pixel/task-management-app/issues/43)、4章)。下の「低」の指摘は**まだ直していません**。直すときは issue を作ります。
 
 ## 1. 静的チェック
 
@@ -17,15 +17,12 @@
 
 ## 2. 指摘(バックエンド)
 
-重要度: **中** = 早めに直すと、今後の変更が楽になる / **低** = 今の使い方では困らない
+重要度: **低** = 今の使い方では困らない
 
 | 重要度 | 指摘 | 一般的な書き方 |
 |---|---|---|
-| 中 | 入力チェックがサービスの中の手書き([BoardService](../backend/src/main/java/com/example/taskmanagement/service/BoardService.java)、[ListService](../backend/src/main/java/com/example/taskmanagement/service/ListService.java)) | Bean Validation(`@Valid`、`@NotBlank`、`@Min` / `@Max`)。文字数は、今と同じ数え方の `@CodePointLength` |
-| 中 | サービス層が HTTP の `ResponseStatusException` を投げている | 業務の例外を投げ、`@RestControllerAdvice` で HTTP の状態に変える |
-| 中 | `BoardService` が、ボードの取得とカードの操作を両方持つ | `CardService` に分ける |
 | 低 | `PUT /api/cards/{id}` は、`title` の null が「変更なし」、`description` などの null が「削除」で、意味が混ざっている | PUT は全項目の置き換えにするか、部分更新は PATCH にする |
-| 低 | ボードの取得 `boards.findAll().stream().findFirst()` が2か所にある。`priority` の検証も重複 | `findFirstByOrderByIdAsc()` を用意し、検証は1か所にする |
+| 低 | ボードの取得 `boards.findAll().stream().findFirst()` が2か所にある。`priority` の範囲の指定も、追加・更新・検索の3か所にある | `findFirstByOrderByIdAsc()` を用意し、検証は1か所にする |
 | 低 | 優先度が 1〜3 の数値のまま | enum と `AttributeConverter` |
 | 低 | カード追加の 201 の応答に `Location` がない | `ResponseEntity.created(...)` |
 | 低 | 検索の条件で、列名を文字列で指定している | JPA メタモデル(`Card_`)か、`@Query` |
@@ -35,11 +32,26 @@
 
 | 重要度 | 指摘 | 一般的な書き方 |
 |---|---|---|
-| 中 | [App.tsx](../frontend/src/App.tsx) に、状態・通信・失敗時の処理が集中している | カスタムフック(`useBoard`、`useSearch`)に分けるか、TanStack Query を使う |
-| 中 | [追加](../frontend/src/components/AddCard.tsx)と[編集](../frontend/src/components/EditCard.tsx)で、入力欄が重複している。優先度の選択肢は、検索フォームを含めて3か所 | 共通の部品にし、選択肢は `PRIORITY` から作る |
-| 中 | [App.tsx](../frontend/src/App.tsx) の `saveCard` は、カードが画面にないと何もせずに戻る。その場合、モーダルが保存中のままになる(通常の操作では起きない想定) | モーダルを閉じて、理由を表示する |
 | 低 | React 18.3 を使っている | 新しいプロジェクトの標準は React 19 |
 | 低 | 想定外のエラーで画面全体が真っ白になる(Error Boundary がない) | Error Boundary を置く |
 | 低 | 応答の JSON や catch した値を `as` で、`data.current!` を `!` で決めつけている(lint の `no-unsafe-type-assertion` は外した) | `instanceof Error` で確認する。応答は必要に応じて検証する |
 | 低 | タイトルの入力欄は、画面の表示が「タイトル」、読み上げ名が「カードのタイトル」で違う | `aria-label` をやめ、表示の文字を読み上げ名にする |
 | 低 | 「⋯」メニューは、開いてもフォーカスが移らず、矢印キーで選べない | 開いたら最初の項目に移す |
+
+## 4. 直した指摘(重要度: 中、#43)
+
+API の応答(HTTP の状態とエラーの文言)と画面の操作は、下の「変わった点」を除いて変えていません。
+
+| 指摘 | 対応 |
+|---|---|
+| 入力チェックがサービスの中の手書き | リクエストの DTO に Bean Validation を付けた。文字数は `@CodePointLength` で今と同じ数え方 |
+| サービス層が HTTP の `ResponseStatusException` を投げている | 業務の例外を投げ、[ApiExceptionHandler](../backend/src/main/java/com/example/taskmanagement/controller/ApiExceptionHandler.java) で HTTP の状態に変える |
+| `BoardService` が、ボードの取得とカードの操作を両方持つ | カードの操作を [CardService](../backend/src/main/java/com/example/taskmanagement/service/CardService.java) に分けた |
+| `App.tsx` に、状態・通信・失敗時の処理が集中している | [useBoard](../frontend/src/hooks/useBoard.ts) と [useSearch](../frontend/src/hooks/useSearch.ts) に分けた |
+| 追加と編集で、入力欄と優先度の選択肢が重複している | [CardFields](../frontend/src/components/CardFields.tsx) と [PriorityOptions](../frontend/src/components/PriorityOptions.tsx) にした |
+| `saveCard` は、カードが画面にないとモーダルが保存中のままになる | モーダルを閉じて「カードが見つかりません」を表示する |
+
+変わった点:
+
+- 上の表の最後の行(不具合の修正)
+- 移動先の `position` が負の値で、カードも存在しない場合は、404 ではなく 400 を返す(入力チェックを、カードを探す前に行うため)。画面からは、この指定は送らない

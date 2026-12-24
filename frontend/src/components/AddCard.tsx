@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import type { NewCard } from '../api'
 import type { BoardList } from '../types'
-import { ignoreImeEnter } from '../ime'
+import { toCardInput, type CardFormValues } from '../cardForm'
 import { validate } from '../validation'
+import CardFields from './CardFields'
 import Modal from './Modal'
 
 type Props = {
@@ -15,21 +16,14 @@ type Props = {
 /** 「+ カード追加」ボタンと、押すと開く登録モーダル */
 export default function AddCard({ listId: defaultListId, lists, onAdd }: Props) {
   const [open, setOpen] = useState(false)
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [listId, setListId] = useState(defaultListId)
-  const [priority, setPriority] = useState('')
-  const [dueDate, setDueDate] = useState('')
+  const empty: CardFormValues = { title: '', listId: defaultListId, description: '', priority: '', dueDate: '' }
+  const [values, setValues] = useState(empty)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   const close = () => {
     setOpen(false)
-    setTitle('')
-    setDescription('')
-    setListId(defaultListId)
-    setPriority('')
-    setDueDate('')
+    setValues(empty)
     setError(null)
   }
 
@@ -37,21 +31,14 @@ export default function AddCard({ listId: defaultListId, lists, onAdd }: Props) 
     event.preventDefault()
     // 保存中にもう一度押しても、二重に登録しない
     if (saving) return
-    const trimmed = title.trim()
-    const trimmedDescription = description.trim()
-    const invalid = validate(trimmed, trimmedDescription)
+    const input = toCardInput(values)
+    const invalid = validate(input.title, input.description ?? '')
     setError(invalid)
     if (invalid !== null) return
 
     setSaving(true)
     try {
-      await onAdd({
-        listId,
-        title: trimmed,
-        description: trimmedDescription === '' ? null : trimmedDescription,
-        priority: priority === '' ? null : Number(priority),
-        dueDate: dueDate === '' ? null : dueDate,
-      })
+      await onAdd(input)
       close()
     } catch (e) {
       // 入力した内容は残し、もう一度試せるようにする
@@ -69,58 +56,14 @@ export default function AddCard({ listId: defaultListId, lists, onAdd }: Props) 
       {open && (
         <Modal title="カードを追加" busy={saving} onClose={close}>
           <form onSubmit={submit}>
-            <label className="field">
-              タイトル
-              <input
-                type="text"
-                aria-label="カードのタイトル"
-                placeholder="タイトルを入力..."
-                autoFocus
-                readOnly={saving}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                onKeyDown={ignoreImeEnter}
-              />
-            </label>
-            <label className="field">
-              リスト
-              <select value={listId} disabled={saving} onChange={(e) => setListId(Number(e.target.value))}>
-                {lists.map((list) => (
-                  <option key={list.id} value={list.id}>
-                    {list.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              メモ
-              <textarea
-                rows={4}
-                placeholder="内容のメモ(任意)"
-                readOnly={saving}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-              />
-            </label>
-            <label className="field">
-              優先度
-              <select value={priority} disabled={saving} onChange={(e) => setPriority(e.target.value)}>
-                <option value="">なし</option>
-                <option value="1">高</option>
-                <option value="2">中</option>
-                <option value="3">低</option>
-              </select>
-            </label>
-            <label className="field">
-              期限
-              <input
-                type="date"
-                max="9999-12-31"
-                value={dueDate}
-                disabled={saving}
-                onChange={(e) => setDueDate(e.target.value)}
-              />
-            </label>
+            <CardFields
+              values={values}
+              onChange={(changed) => setValues((current) => ({ ...current, ...changed }))}
+              lists={lists}
+              listLabel="リスト"
+              saving={saving}
+              titlePlaceholder="タイトルを入力..."
+            />
             {error !== null && (
               <p className="form-error" role="alert">
                 {error}
