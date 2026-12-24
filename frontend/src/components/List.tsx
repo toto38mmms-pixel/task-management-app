@@ -13,6 +13,8 @@ type Props = {
   /** 追加モーダルで移動先に選べるリスト */
   lists: BoardList[]
   dragDisabled: boolean
+  /** 検索中は、条件に合う完了カードを開いて見せる */
+  searching: boolean
   onAddCard: (input: NewCard) => Promise<void>
   onOpenCard: (cardId: number) => void
   onDeleteCard: (cardId: number) => void
@@ -24,11 +26,16 @@ type Props = {
 }
 
 export default function List(props: Props) {
-  const { list, lists, dragDisabled, onAddCard, onOpenCard, onDeleteCard, cardCount, onRename, onDelete, sortDisabled, onSort } = props
+  const { list, lists, dragDisabled, onAddCard, onOpenCard, onDeleteCard, cardCount, onRename, onDelete, sortDisabled, onSort, searching } = props
   // カードがないリストや、カードの下の空きにも落とせるようにする
   const { setNodeRef } = useDroppable({ id: `list-${list.id}`, data: { type: 'list', listId: list.id } })
   const cardsRef = useRef<HTMLUListElement>(null)
   const [addedCount, setAddedCount] = useState(0)
+  // 完了にしたカードは、下の「完了」に折りたたむ
+  const [doneOpened, setDoneOpened] = useState(false)
+  const activeCards = list.cards.filter((card) => !card.dueComplete)
+  const doneCards = list.cards.filter((card) => card.dueComplete)
+  const showDone = searching || doneOpened
 
   // 追加したカードが見えるように、一番下までスクロールする
   useEffect(() => {
@@ -57,13 +64,34 @@ export default function List(props: Props) {
           onDelete={() => onDelete(list.id)}
         />
       </div>
-      <SortableContext items={list.cards.map((card) => `card-${card.id}`)} strategy={verticalListSortingStrategy}>
+      <SortableContext items={activeCards.map((card) => `card-${card.id}`)} strategy={verticalListSortingStrategy}>
         <ul className="cards" ref={cardsRef}>
-          {list.cards.map((card) => (
+          {activeCards.map((card) => (
             <CardView key={card.id} card={card} dragDisabled={dragDisabled} onOpen={onOpenCard} onDelete={onDeleteCard} />
           ))}
         </ul>
       </SortableContext>
+      {doneCards.length > 0 && (
+        <div className="done">
+          <button
+            type="button"
+            className="done-toggle"
+            aria-expanded={showDone}
+            disabled={searching}
+            onClick={() => setDoneOpened(!doneOpened)}
+          >
+            {showDone ? '▼' : '▶'} 完了 ({doneCards.length})
+          </button>
+          {showDone && (
+            <ul className="cards done-cards">
+              {doneCards.map((card) => (
+                // 完了カードは並びを変えないので、ドラッグできない
+                <CardView key={card.id} card={card} dragDisabled onOpen={onOpenCard} onDelete={onDeleteCard} />
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       <AddCard listId={list.id} lists={lists} onAdd={add} />
     </section>
   )

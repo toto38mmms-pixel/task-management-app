@@ -91,6 +91,7 @@ export default function App() {
             onDeleteList={removeListAndCards}
             // 検索中は一部のカードしか見えないので、順番を決められない
             dragDisabled={search.results !== null || moving}
+            searching={search.results !== null}
             onAddCard={add}
             onOpenCard={setEditingId}
             onDeleteCard={(cardId) => {

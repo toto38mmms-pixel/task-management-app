@@ -50,6 +50,7 @@ type Props = {
   onRenameList: (listId: number, name: string) => Promise<void>
   onDeleteList: (listId: number) => Promise<void>
   dragDisabled: boolean
+  searching: boolean
   onAddCard: (input: NewCard) => Promise<void>
   onOpenCard: (cardId: number) => void
   onDeleteCard: (cardId: number) => void
@@ -65,6 +66,7 @@ export default function BoardView({
   onRenameList,
   onDeleteList,
   dragDisabled,
+  searching,
   onAddCard,
   onOpenCard,
   onDeleteCard,
@@ -149,6 +151,7 @@ export default function BoardView({
             list={list}
             lists={shown.lists}
             dragDisabled={dragDisabled}
+            searching={searching}
             onAddCard={onAddCard}
             onOpenCard={onOpenCard}
             onDeleteCard={onDeleteCard}
