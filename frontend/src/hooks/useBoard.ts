@@ -50,11 +50,14 @@ export function useBoard() {
 
   // 保存に成功してから画面に足す(失敗したときに画面と DB がずれないように)。追加したカードを返す
   const addCard = async (input: NewCard): Promise<Card> => {
+    clearError()
     let card: Card
     try {
       card = await createCard(input)
     } catch (e) {
-      await reloadBoard()
+      const latest = await reloadBoard()
+      // 追加先のリストがもう DB にないと入力画面ごと消えることがあるので、理由をボードの上にも出す
+      if (latest !== null && !latest.lists.some((list) => list.id === input.listId)) setError((e as Error).message)
       throw e
     }
     setBoard((current) => current && boardWithAddedCard(current, card))
@@ -125,7 +128,8 @@ export function useBoard() {
     }
   }
 
-  // 保存に成功してから画面に反映する。失敗したら DB の内容に合わせ、呼び出し側に理由を返す
+  // 保存に成功してから画面に反映する。失敗したら DB の内容に合わせ、呼び出し側に理由を返す。
+  // カードがもう DB になければ false を返すので、呼び出し側はモーダルを閉じる
   const completeCard = async (cardId: number, dueComplete: boolean) => {
     clearError()
     try {
@@ -134,7 +138,9 @@ export function useBoard() {
       const latest = await reloadBoard()
       if (latest === null || locateCard(latest, cardId) !== null) throw e
       setError((e as Error).message)
+      return false
     }
+    return true
   }
 
   // 削除に成功してから画面から消す

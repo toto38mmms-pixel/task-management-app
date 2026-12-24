@@ -19,8 +19,8 @@ const lost = () => {
 }
 
 /** 保存の呼び出しは response で失敗させる。そのとき DB の内容は after になっている */
-async function renderApp(after: Board, response: () => Response = lost) {
-  let saved = before
+async function renderApp(after: Board, response: () => Response = lost, initial: Board = before) {
+  let saved = initial
   vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
     if (init?.method === undefined) return json(saved)
     saved = after
@@ -80,5 +80,40 @@ describe('保存の応答を受け取れなかった場合', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(screen.getByRole('alert')).toHaveTextContent('カードが見つかりません')
     expect(screen.queryByRole('button', { name: '設計' })).not.toBeInTheDocument()
+  })
+
+  it('追加: 追加先のリストが削除されていたら、画面から消して理由を表示する', async () => {
+    await renderApp({ ...before, lists: [] }, () => json({ detail: 'リストが見つかりません' }, 404))
+
+    click('+ カード追加')
+    type('牛乳を買う')
+    click('追加')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('リストが見つかりません')
+    expect(screen.queryByRole('region', { name: '未着手' })).not.toBeInTheDocument()
+  })
+
+  it('完了チェック: カードがすでに削除されていたら、画面から消してモーダルを閉じる', async () => {
+    const dated = { ...card(1, '設計', 0), dueDate: '2026-12-01' }
+    await renderApp(boardOf(), () => json({ detail: 'カードが見つかりません' }, 404), boardOf(dated))
+
+    click(/^設計/)
+    fireEvent.click(screen.getByRole('checkbox', { name: '完了' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('alert')).toHaveTextContent('カードが見つかりません')
+    expect(screen.queryByRole('button', { name: /^設計/ })).not.toBeInTheDocument()
+  })
+
+  it('リストの追加: DB に保存されていたリストを画面にも出し、エラーを表示する', async () => {
+    const added = { id: 2, name: '保留', position: 1, cards: [] }
+    await renderApp({ ...before, lists: [...before.lists, added] })
+
+    click('+ リストを追加')
+    fireEvent.change(screen.getByLabelText('新しいリスト名'), { target: { value: '保留' } })
+    click('追加')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('保存に失敗しました')
+    expect(screen.getByRole('region', { name: '保留' })).toBeInTheDocument()
   })
 })

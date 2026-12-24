@@ -40,6 +40,10 @@ export default function App() {
     setEditingId(null)
   }
 
+  const complete = async (cardId: number, dueComplete: boolean) => {
+    if (!(await completeCard(cardId, dueComplete))) setEditingId(null)
+  }
+
   const remove = async (cardId: number) => {
     await removeCard(cardId)
     search.forget([cardId])
@@ -107,7 +111,7 @@ export default function App() {
               board={board}
               cardId={editingId}
               onSave={(changes) => save(editingId, changes)}
-              onComplete={(dueComplete) => completeCard(editingId, dueComplete)}
+              onComplete={(dueComplete) => complete(editingId, dueComplete)}
               onDelete={() => remove(editingId)}
               onClose={() => setEditingId(null)}
             />
