@@ -2,3 +2,8 @@
 .DS_Store
 # DB のバックアップ(手順は README)
 backups/
+# Terraform(state と値のファイルには秘密や自分の IP が含まれる)
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfplan
