@@ -12,3 +12,14 @@ output "ssh_command" {
   description = "SSH で接続するコマンド"
   value       = "ssh -i ${trimsuffix(var.public_key_path, ".pub")} ec2-user@${aws_instance.app.public_ip}"
 }
+
+output "db_address" {
+  description = "RDS の接続先(VPC の中からだけ接続できる)"
+  value       = aws_db_instance.main.address
+}
+
+output "db_password" {
+  description = "DB のパスワード(画面には表示されない)"
+  value       = random_password.db.result
+  sensitive   = true
+}
