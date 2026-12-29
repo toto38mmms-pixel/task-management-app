@@ -52,6 +52,19 @@
 | npm | 11.21.3 | |
 | OS | macOS | |
 
+### AWS への配置
+
+構成は[インフラ構成](infrastructure.md)を参照してください。
+
+| 技術 | バージョン | 備考 |
+|---|---|---|
+| Terraform | 1.17 系 | [main.tf](../infra/main.tf) |
+| AWS provider | 6 系 | 固定している版は [.terraform.lock.hcl](../infra/.terraform.lock.hcl) |
+| AWS CLI | 2.44.8 | 2.32.0 以上が必要 |
+| OS(EC2) | Amazon Linux 2023 | |
+| Java(EC2) | Amazon Corretto 25 | |
+| PostgreSQL(RDS) | 18 系 | |
+
 ## 2. Node.js のバージョン
 
 | 区分 | バージョン |

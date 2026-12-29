@@ -19,6 +19,7 @@
 | [development-plan.md](development-plan.md) | 開発の進め方(作業順) | ドラフト |
 | [tech-stack.md](tech-stack.md) | 使用している技術の実際のバージョン | 2026-12-25 時点 |
 | [quality-check.md](quality-check.md) | 静的チェックの内容と、直していない指摘 | 2026-12-17 時点 |
+| [infrastructure.md](infrastructure.md) | AWS のインフラ構成図、主な設定、配置の手順 | 2026-12-29 時点 |
 
 **読む順番の目安**: この文書 → ユースケース → 画面 → データ・API → 非機能 → 受け入れ基準
 
@@ -187,6 +188,11 @@ Trello のように、タスクを「カード」として作り、「リスト(
 画面で操作すると、JavaScript がサーバーにお願い(API)を送り、サーバーがDBに保存・取得する。
 
 > API の一覧は[データ・API設計](data-design.md)を参照。
+
+### 9.2 AWS への配置
+
+Terraform で EC2(nginx と Spring Boot)と RDS(PostgreSQL)を作る。接続は自分の IP からだけ。
+構成は[インフラ構成](infrastructure.md)を参照。
 
 ---
 
