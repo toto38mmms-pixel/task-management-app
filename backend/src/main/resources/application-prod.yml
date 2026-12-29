@@ -1,0 +1,16 @@
+# AWS 用の設定。SPRING_PROFILES_ACTIVE=prod で起動すると application.yml の値を上書きする
+# DB_HOST と DB_PASSWORD は EC2 の /etc/taskapp/env にだけ書く(リポジトリには入れない)
+server:
+  # 8080番はセキュリティグループで自分の IP だけに開いている
+  address: 0.0.0.0
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:5432/taskmanagement?sslmode=require
+    username: taskmanagement
+    password: ${DB_PASSWORD}
+
+logging:
+  level:
+    # 本番では SQL をログに出さない
+    org.hibernate.SQL: info

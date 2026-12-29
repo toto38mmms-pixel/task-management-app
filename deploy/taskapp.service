@@ -1,0 +1,17 @@
+# Spring Boot をサーバーの起動時に自動で動かす
+[Unit]
+Description=Task management API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=taskapp
+EnvironmentFile=/etc/taskapp/env
+# メモリが 1GB なので、Java が使う量を制限する
+ExecStart=/usr/bin/java -Xmx384m -jar /opt/taskapp/app.jar
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
