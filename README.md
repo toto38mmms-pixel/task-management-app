@@ -1,7 +1,7 @@
 # task-management-app
 
 Trello風タスク管理アプリ(スクール課題)。
-タスクを「カード」として作り、「リスト(列)」で進捗を管理する、1人用のローカル Web アプリです。
+タスクを「カード」として作り、「リスト(列)」で進捗を管理する、1人用の Web アプリです(ローカルで動かすほか、AWS にも配置できます)。
 
 ## 実装状況(2026-12-25 時点)
 
@@ -34,6 +34,11 @@ Trello風タスク管理アプリ(スクール課題)。
 
 詳しいバージョンは[技術スタック](docs/tech-stack.md)を参照してください。
 
+## AWS への配置
+
+Terraform で EC2 と RDS を作り、`deploy/deploy.sh` でアプリを配置します。接続できるのは自分の IP からだけです。
+構成と手順は[インフラ構成](docs/infrastructure.md)を参照してください。
+
 ## ディレクトリ構成
 
 ```
@@ -43,6 +48,8 @@ Trello風タスク管理アプリ(スクール課題)。
 │   ├── src/test/     #   テスト
 │   └── testdata/     #   動作確認用のデータ
 ├── frontend/         # 画面(React)
+├── infra/            # AWS の環境(Terraform)
+├── deploy/           # AWS へのアプリの配置
 ├── docs/             # 要件定義などの文書
 ├── mock/             # 画面のモック(HTML/CSS/JS)
 ├── compose.yaml      # 開発用の PostgreSQL
@@ -179,6 +186,7 @@ curl "http://127.0.0.1:8080/api/cards/search?priority=1"
 | [開発の進め方](docs/development-plan.md) | 作業の順番 |
 | [技術スタック](docs/tech-stack.md) | 使用バージョン |
 | [品質チェック](docs/quality-check.md) | 静的チェックの内容と、直していない指摘 |
+| [インフラ構成](docs/infrastructure.md) | AWS の構成図、主な設定、配置の手順 |
 
 ## 開発の流れ
 
